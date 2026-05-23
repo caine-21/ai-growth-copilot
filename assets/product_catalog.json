@@ -1,0 +1,71 @@
+{
+  "products": [
+    {
+      "id": "p_aicx_standard",
+      "name": "AI 客服 Standard",
+      "category": "ai_customer_service",
+      "capabilities": [
+        "FAQ 自动应答",
+        "工单自动分类",
+        "知识库导入（CSV / PDF）",
+        "多轮对话",
+        "人工转接"
+      ],
+      "price_range": "5万–12万 / 年",
+      "delivery_weeks": "4–6",
+      "case_studies": [
+        "某家电零售商（脱敏）：FAQ 自动应答率提升至 68%",
+        "某 SaaS 工具厂商（脱敏）：工单分类准确率 91%"
+      ],
+      "prerequisites": [
+        "客户需提供 ≥500 条历史客服记录",
+        "需指定 1 名业务接口人",
+        "需提供现有知识库或 FAQ 文档"
+      ],
+      "keywords": ["客服", "售后", "FAQ", "工单", "知识库", "客户服务", "在线客服"]
+    },
+    {
+      "id": "p_aicx_pilot",
+      "name": "AI 客服 Pilot Pack",
+      "category": "ai_customer_service",
+      "capabilities": [
+        "小范围试点（≤3 个业务场景）",
+        "30 天 POC",
+        "Top-50 FAQ 覆盖",
+        "效果报告（自动应答率 / 解决率）",
+        "上线前知识库调优"
+      ],
+      "price_range": "3万–5万（一次性）",
+      "delivery_weeks": "2–3",
+      "case_studies": [],
+      "prerequisites": [
+        "客户需提供 FAQ 文档或历史客服记录",
+        "需指定 1 名测试验收负责人"
+      ],
+      "keywords": ["试点", "POC", "demo", "小范围", "pilot", "快速验证", "先试再买"]
+    },
+    {
+      "id": "p_aisales_assistant",
+      "name": "AI 销售助手",
+      "category": "ai_sales",
+      "capabilities": [
+        "线索自动打分（BANT 模型）",
+        "跟进话术生成",
+        "CRM 数据写回（Salesforce / 钉钉 / 自研）",
+        "销售日报自动生成",
+        "竞品提及检测"
+      ],
+      "price_range": "8万–20万 / 年",
+      "delivery_weeks": "6–8",
+      "case_studies": [
+        "某 B2B 工业品分销商（脱敏）：销售跟进时效从 48h 降至 8h"
+      ],
+      "prerequisites": [
+        "需 CRM 系统对接权限（API 或 Webhook）",
+        "需提供销售 SOP 文档",
+        "建议有 ≥6 个月的历史线索数据"
+      ],
+      "keywords": ["销售", "线索", "CRM", "跟进", "话术", "SDR", "打分", "评分"]
+    }
+  ]
+}

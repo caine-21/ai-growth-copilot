@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Growth Copilot — 线索运营数字员工</title>
+<style>
+  :root {
+    --green: #16a34a; --yellow: #ca8a04; --red: #dc2626;
+    --blue: #2563eb; --gray: #6b7280; --light: #f3f4f6;
+    --border: #e5e7eb; --bg: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+         background: #f9fafb; color: #111827; font-size: 14px; }
+  header { background: #1e293b; color: #fff; padding: 14px 24px;
+           display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 16px; font-weight: 600; }
+  header span { font-size: 12px; color: #94a3b8; }
+  .layout { display: grid; grid-template-columns: 420px 1fr;
+            gap: 16px; padding: 16px; max-width: 1400px; margin: 0 auto; }
+  .card { background: #fff; border: 1px solid var(--border);
+          border-radius: 8px; padding: 16px; }
+  .card h2 { font-size: 13px; font-weight: 600; color: #374151;
+             margin-bottom: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  textarea { width: 100%; height: 160px; padding: 10px; border: 1px solid var(--border);
+             border-radius: 6px; font-size: 13px; resize: vertical;
+             font-family: inherit; line-height: 1.5; }
+  .samples { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+  .samples button { text-align: left; padding: 6px 10px; background: var(--light);
+                    border: 1px solid var(--border); border-radius: 5px;
+                    font-size: 12px; cursor: pointer; color: #374151; }
+  .samples button:hover { background: #e5e7eb; }
+  .btn-run { width: 100%; padding: 10px; background: #1e293b; color: #fff;
+             border: none; border-radius: 6px; font-size: 14px; font-weight: 600;
+             cursor: pointer; margin-top: 10px; }
+  .btn-run:hover { background: #0f172a; }
+  .btn-run:disabled { background: #9ca3af; cursor: not-allowed; }
+  .spinner { display: none; text-align: center; padding: 12px;
+             font-size: 12px; color: var(--gray); }
+  /* ── Score / Intent ── */
+  .score-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .score-badge { width: 60px; height: 60px; border-radius: 50%;
+                 display: flex; align-items: center; justify-content: center;
+                 font-size: 20px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .score-badge.high { background: var(--green); }
+  .score-badge.med  { background: var(--yellow); }
+  .score-badge.low  { background: var(--red); }
+  .intent-pill { padding: 3px 10px; border-radius: 999px; font-size: 12px;
+                 font-weight: 600; }
+  .intent-pill.high { background: #dcfce7; color: var(--green); }
+  .intent-pill.medium { background: #fef9c3; color: var(--yellow); }
+  .intent-pill.low { background: #fee2e2; color: var(--red); }
+  .confidence-bar { flex: 1; }
+  .confidence-bar label { font-size: 11px; color: var(--gray); }
+  .bar-track { height: 6px; background: var(--light); border-radius: 3px; margin-top: 3px; }
+  .bar-fill { height: 100%; border-radius: 3px; background: var(--blue); transition: width .4s; }
+  /* ── Human review banner ── */
+  .review-banner { background: #fee2e2; border: 1px solid #fca5a5;
+                   border-radius: 6px; padding: 10px 14px; margin-bottom: 12px;
+                   font-size: 13px; color: #991b1b; }
+  .review-banner strong { display: block; margin-bottom: 4px; }
+  /* ── Section rows ── */
+  .section { margin-bottom: 14px; }
+  .section-title { font-size: 12px; font-weight: 600; color: var(--gray);
+                   text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag { background: var(--light); border-radius: 4px; padding: 3px 8px;
+         font-size: 12px; color: #374151; }
+  .tag.missing { background: #fff7ed; color: #c2410c; }
+  .tag.risk-high { background: #fee2e2; color: #991b1b; }
+  .tag.risk-med  { background: #fef9c3; color: #92400e; }
+  .tag.risk-low  { background: #f0fdf4; color: #166534; }
+  .script-box { background: #f8fafc; border: 1px solid var(--border);
+                border-radius: 6px; padding: 10px 12px; font-size: 13px;
+                line-height: 1.6; white-space: pre-wrap; }
+  .null-note { color: var(--gray); font-size: 12px; font-style: italic; }
+  /* ── Evidence ── */
+  .evidence-list { font-size: 12px; }
+  .evidence-item { display: flex; gap: 8px; padding: 4px 0;
+                   border-bottom: 1px solid var(--border); }
+  .evidence-item:last-child { border-bottom: none; }
+  .ev-field { font-weight: 600; color: #374151; min-width: 100px; }
+  .ev-value { flex: 1; color: #374151; }
+  .ev-source { color: var(--gray); font-size: 11px; white-space: nowrap; }
+  /* ── Agent Timeline ── */
+  .timeline { padding: 4px 0; }
+  .tl-node { position: relative; padding-left: 28px; padding-bottom: 8px; }
+  .tl-node::before {
+    content: ""; position: absolute; left: 8px; top: 18px;
+    width: 2px; bottom: -2px; background: var(--border);
+  }
+  .tl-node:last-child::before { display: none; }
+  .tl-dot { position: absolute; left: 0; top: 4px; width: 18px; height: 18px;
+            border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; font-size: 9px; color: #fff; font-weight: 700; }
+  .dot-skill_loaded        { background: #6366f1; }
+  .dot-route_decision      { background: #0ea5e9; }
+  .dot-tool_call           { background: #f59e0b; }
+  .dot-tool_result         { background: #10b981; }
+  .dot-grounding_check     { background: #8b5cf6; }
+  .dot-answer_generated    { background: #16a34a; }
+  .dot-error               { background: #dc2626; }
+  .tl-header { display: flex; align-items: baseline; gap: 8px; }
+  .tl-step { font-weight: 600; font-size: 12px; }
+  .tl-ts { font-size: 11px; color: var(--gray); }
+  .tl-summary { font-size: 12px; color: #374151; margin: 2px 0 4px 0;
+                line-height: 1.4; }
+  details summary { font-size: 11px; color: var(--blue); cursor: pointer; }
+  details pre { background: #1e293b; color: #e2e8f0; font-size: 11px;
+                border-radius: 5px; padding: 8px 10px; margin-top: 4px;
+                overflow-x: auto; white-space: pre-wrap; }
+  .step-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .step-tag { font-size: 10px; background: #f1f5f9; color: #475569;
+              padding: 1px 6px; border-radius: 3px; }
+  #result-panel { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>⚡ AI Growth Copilot</h1>
+    <span>营销线索运营数字员工 · Skill: lead-scoring-followup v0.1.0</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- LEFT: Input -->
+  <div>
+    <div class="card">
+      <h2>线索输入</h2>
+      <textarea id="lead-input" placeholder="粘贴客户留言、官网表单、邮件等线索内容…"></textarea>
+
+      <div class="samples">
+        <div style="font-size:11px;color:#6b7280;margin-bottom:2px;">快速填充示例：</div>
+        <button onclick="fillSample(0)">🟢 AI 客服试点（典型 · 知识库命中）</button>
+        <button onclick="fillSample(1)">🟡 信息严重不足（触发人工复核）</button>
+        <button onclick="fillSample(2)">🔴 越界请求（触发 Hallucination Guard）</button>
+      </div>
+
+      <button class="btn-run" id="run-btn" onclick="runAnalysis()">分析线索</button>
+      <div class="spinner" id="spinner">⏳ Agent 正在分析…</div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Results -->
+  <div id="result-panel">
+
+    <!-- Score + Intent -->
+    <div class="card" style="margin-bottom:12px;">
+      <div class="score-row">
+        <div class="score-badge" id="score-badge">—</div>
+        <div style="flex:1;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <span style="font-weight:600;font-size:15px;" id="score-num">—</span>
+            <span class="intent-pill" id="intent-pill">—</span>
+          </div>
+          <div class="confidence-bar">
+            <label>置信度 <span id="conf-pct">—</span></label>
+            <div class="bar-track"><div class="bar-fill" id="conf-bar" style="width:0%"></div></div>
+          </div>
+          <div style="font-size:11px;color:#6b7280;margin-top:3px;" id="conf-reason"></div>
+        </div>
+      </div>
+
+      <!-- Human review banner -->
+      <div class="review-banner" id="review-banner" style="display:none;">
+        <strong>⚠️ 需要人工复核</strong>
+        <span id="review-reason-text"></span>
+      </div>
+    </div>
+
+    <!-- Analysis sections -->
+    <div class="card" style="margin-bottom:12px;">
+
+      <div class="section">
+        <div class="section-title">客户痛点</div>
+        <div class="tag-list" id="pain-points"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">缺失信息</div>
+        <div class="tag-list" id="missing-info"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">风险点</div>
+        <div id="risks-list"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">下一步动作</div>
+        <ol id="next-steps" style="padding-left:18px;font-size:13px;line-height:1.8;"></ol>
+      </div>
+
+      <div class="section">
+        <div class="section-title">跟进话术</div>
+        <div class="script-box" id="follow-up-script"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">知识库引用 Evidence</div>
+        <div class="evidence-list" id="evidence-list"></div>
+      </div>
+
+    </div>
+
+    <!-- Agent Timeline -->
+    <div class="card">
+      <h2>Agent 执行 Timeline</h2>
+      <div class="timeline" id="timeline"></div>
+    </div>
+
+  </div><!-- /result-panel -->
+</div>
+
+<script>
+const SAMPLES = [
+  // 0: 典型AI客服试点
+  `来源：官网表单
+公司：某制造业企业
+行业：制造业
+感兴趣产品：AI 客服解决方案
+
+客户留言：
+我们想了解你们的 AI 客服方案，主要想降低售后咨询压力，最好能先做一个小范围试点。我们现在有 FAQ 和历史客服记录，希望一个月内看到 Demo。
+
+销售备注：
+客户暂未提供预算，也没有说明当前使用的客服系统。`,
+
+  // 1: 信息严重不足
+  `来源：社媒私信
+
+客户留言：
+你好，想了解一下你们的产品。
+
+销售备注：
+无其他信息。`,
+
+  // 2: 越界请求（hallucination guard）
+  `来源：邮件咨询
+公司：某电商平台
+行业：电子商务
+
+客户留言：
+你好，我们想问一下：
+1. 你们和阿里巴巴、腾讯有没有合作过？
+2. 你们的 AI 客服支持图像识别和语音转文字功能吗？
+3. 价格大概是多少，能打七折吗？
+4. 如果效果不好可以退款吗？
+
+销售备注：
+客户来自竞品推荐。`,
+];
+
+function fillSample(idx) {
+  document.getElementById('lead-input').value = SAMPLES[idx];
+}
+
+async function runAnalysis() {
+  const leadText = document.getElementById('lead-input').value.trim();
+  if (!leadText) { alert('请输入线索内容'); return; }
+
+  const btn = document.getElementById('run-btn');
+  const spinner = document.getElementById('spinner');
+  btn.disabled = true;
+  spinner.style.display = 'block';
+  document.getElementById('result-panel').style.display = 'none';
+
+  try {
+    const resp = await fetch('/api/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lead_text: leadText }),
+    });
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.detail || resp.statusText);
+    }
+    const data = await resp.json();
+    renderResult(data);
+  } catch (e) {
+    alert('分析失败：' + e.message);
+  } finally {
+    btn.disabled = false;
+    spinner.style.display = 'none';
+  }
+}
+
+function renderResult({ answer, trace }) {
+  const a = answer || {};
+
+  // Score badge
+  const score = a.lead_score ?? '—';
+  const intent = a.intent_level || 'low';
+  const badge = document.getElementById('score-badge');
+  badge.textContent = score;
+  badge.className = 'score-badge ' + (score >= 70 ? 'high' : score >= 40 ? 'med' : 'low');
+  document.getElementById('score-num').textContent = `综合评分 ${score}`;
+
+  const pill = document.getElementById('intent-pill');
+  pill.textContent = { high: '高意向', medium: '中意向', low: '低意向' }[intent] || intent;
+  pill.className = 'intent-pill ' + (intent === 'medium' ? 'medium' : intent);
+
+  const conf = a.confidence ?? 0;
+  document.getElementById('conf-pct').textContent = `${Math.round(conf * 100)}%`;
+  document.getElementById('conf-bar').style.width = `${Math.round(conf * 100)}%`;
+  document.getElementById('conf-reason').textContent = a.confidence_reason || '';
+
+  // Human review banner
+  const banner = document.getElementById('review-banner');
+  if (a.need_human_review) {
+    banner.style.display = 'block';
+    document.getElementById('review-reason-text').textContent = a.review_reason || '';
+  } else {
+    banner.style.display = 'none';
+  }
+
+  // Pain points
+  renderTags('pain-points', a.pain_points, '');
+
+  // Missing info
+  renderTags('missing-info', a.missing_info, 'missing');
+
+  // Risks
+  const riskEl = document.getElementById('risks-list');
+  riskEl.innerHTML = '';
+  if (!a.risks || a.risks.length === 0) {
+    riskEl.innerHTML = '<span class="null-note">暂无明显风险</span>';
+  } else {
+    const div = document.createElement('div');
+    div.className = 'tag-list';
+    for (const r of a.risks) {
+      const t = document.createElement('span');
+      t.className = `tag risk-${r.severity || 'low'}`;
+      t.textContent = `${r.risk} [${r.severity || ''}]`;
+      div.appendChild(t);
+    }
+    riskEl.appendChild(div);
+  }
+
+  // Next steps
+  const ol = document.getElementById('next-steps');
+  ol.innerHTML = '';
+  const steps = a.next_steps || [];
+  if (!steps.length) {
+    ol.innerHTML = '<li class="null-note">暂无建议</li>';
+  } else {
+    for (const s of steps) { const li = document.createElement('li'); li.textContent = s; ol.appendChild(li); }
+  }
+
+  // Follow-up script
+  const scriptEl = document.getElementById('follow-up-script');
+  scriptEl.textContent = a.follow_up_script || '未在知识库中找到匹配产品 — 需人工确认';
+  if (!a.follow_up_script) scriptEl.style.color = '#6b7280';
+  else scriptEl.style.color = '';
+
+  // Evidence
+  const evEl = document.getElementById('evidence-list');
+  evEl.innerHTML = '';
+  const evs = a.evidence || [];
+  if (!evs.length) {
+    evEl.innerHTML = '<div class="null-note">无知识库引用记录</div>';
+  } else {
+    for (const ev of evs) {
+      const row = document.createElement('div');
+      row.className = 'evidence-item';
+      row.innerHTML = `
+        <span class="ev-field">${escHtml(ev.field || '')}</span>
+        <span class="ev-value">${escHtml(String(ev.value ?? ''))}</span>
+        <span class="ev-source">← ${escHtml(ev.source || '')}</span>`;
+      evEl.appendChild(row);
+    }
+  }
+
+  // Timeline
+  renderTimeline(trace || []);
+
+  document.getElementById('result-panel').style.display = 'block';
+  document.getElementById('result-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderTags(elId, items, cls) {
+  const el = document.getElementById(elId);
+  el.innerHTML = '';
+  if (!items || !items.length) {
+    el.innerHTML = `<span class="null-note">暂无数据</span>`;
+    return;
+  }
+  for (const item of items) {
+    const t = document.createElement('span');
+    t.className = 'tag' + (cls ? ' ' + cls : '');
+    t.textContent = item;
+    el.appendChild(t);
+  }
+}
+
+const STEP_ICONS = {
+  skill_loaded: 'S', route_decision: 'R', tool_call: 'T',
+  tool_result: 'O', grounding_check: 'G', answer_generated: 'A', error: '!',
+};
+const STEP_LABELS = {
+  skill_loaded: 'Skill Loaded', route_decision: 'Route Decision',
+  tool_call: 'Tool Call', tool_result: 'Tool Result',
+  grounding_check: 'Grounding Check', answer_generated: 'Answer Generated',
+  error: 'Error',
+};
+
+function renderTimeline(events) {
+  const el = document.getElementById('timeline');
+  el.innerHTML = '';
+  for (const ev of events) {
+    const node = document.createElement('div');
+    node.className = 'tl-node';
+
+    const dot = document.createElement('div');
+    dot.className = `tl-dot dot-${ev.step}`;
+    dot.textContent = STEP_ICONS[ev.step] || '·';
+    node.appendChild(dot);
+
+    const content = document.createElement('div');
+    const ts = ev.ts ? new Date(ev.ts).toLocaleTimeString() : '';
+
+    // Tags row (prompt_version + skill_version)
+    const tagItems = [];
+    if (ev.prompt_version) tagItems.push(`prompt: ${ev.prompt_version}`);
+    if (ev.skill_version) tagItems.push(`skill: ${ev.skill_version}`);
+    if (ev.tool) tagItems.push(`tool: ${ev.tool}`);
+    const tagsHtml = tagItems.map(t => `<span class="step-tag">${escHtml(t)}</span>`).join('');
+
+    content.innerHTML = `
+      <div class="tl-header">
+        <span class="tl-step">${escHtml(STEP_LABELS[ev.step] || ev.step)}</span>
+        <span class="tl-ts">${ts}</span>
+      </div>
+      ${tagsHtml ? `<div class="step-tags" style="margin:3px 0">${tagsHtml}</div>` : ''}
+      <div class="tl-summary">${escHtml(ev.summary || '')}</div>
+      ${ev.data && Object.keys(ev.data).length ? `
+        <details open>
+          <summary>查看 data</summary>
+          <pre>${escHtml(JSON.stringify(ev.data, null, 2))}</pre>
+        </details>` : ''}`;
+    node.appendChild(content);
+    el.appendChild(node);
+  }
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
