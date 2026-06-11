@@ -12,17 +12,30 @@ Startup:
 
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from agent.runner import run
+from app.api.ws import handle as ws_handle
 
 app = FastAPI(title="AI Growth Copilot")
 
 WEB_DIR = Path(__file__).parent.parent / "web"
 app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
+
+
+# ── Layer 2: WebSocket Trace Dashboard ───────────────────────────────────────
+@app.websocket("/ws/run")
+async def websocket_run(websocket: WebSocket):
+    """Real-time Agent trace streaming endpoint.
+
+    Each ReAct step (skill_loaded → route_decision → tool_call → tool_result
+    → grounding_check → answer_generated) is pushed to the client as it
+    happens. See app/api/ws.py for the full wire protocol.
+    """
+    await ws_handle(websocket)
 
 
 class RunRequest(BaseModel):

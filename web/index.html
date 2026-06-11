@@ -114,6 +114,54 @@
   .step-tag { font-size: 10px; background: #f1f5f9; color: #475569;
               padding: 1px 6px; border-radius: 3px; }
   #result-panel { display: none; }
+
+  /* ── Live Trace Stream (Layer 2: WebSocket) ── */
+  .ws-panel { margin-bottom: 12px; }
+  .ws-status { display: flex; align-items: center; gap: 8px;
+               font-size: 12px; color: var(--gray); margin-bottom: 8px; }
+  .ws-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gray); }
+  .ws-dot.connecting { background: var(--yellow);
+    animation: pulse 1s infinite; }
+  .ws-dot.streaming  { background: #3b82f6;
+    animation: pulse .7s infinite; }
+  .ws-dot.done       { background: var(--green); animation: none; }
+  .ws-dot.error      { background: var(--red); animation: none; }
+  @keyframes pulse {
+    0%,100% { opacity: 1; } 50% { opacity: .3; }
+  }
+  .live-stream { max-height: 280px; overflow-y: auto;
+                 border: 1px solid var(--border); border-radius: 6px;
+                 background: #0f172a; padding: 10px 12px; }
+  .ls-row { display: flex; align-items: flex-start; gap: 8px;
+            padding: 3px 0; border-bottom: 1px solid #1e293b; }
+  .ls-row:last-child { border-bottom: none; }
+  .ls-badge { font-size: 9px; font-weight: 700; color: #fff;
+              padding: 1px 5px; border-radius: 3px; white-space: nowrap;
+              flex-shrink: 0; margin-top: 2px; }
+  .bg-skill_loaded    { background: #6366f1; }
+  .bg-route_decision  { background: #0ea5e9; }
+  .bg-tool_call       { background: #f59e0b; }
+  .bg-tool_result     { background: #10b981; }
+  .bg-grounding_check { background: #8b5cf6; }
+  .bg-answer_generated{ background: #16a34a; }
+  .ls-text { font-size: 12px; color: #94a3b8; line-height: 1.4; }
+  .ls-tid  { font-size: 10px; color: #475569; margin-left: auto;
+             flex-shrink: 0; font-family: monospace; }
+  .ls-done { font-size: 12px; color: #4ade80; padding: 6px 0;
+             font-weight: 600; }
+
+  /* ── Button row ── */
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn-run  { flex: 1; padding: 10px; background: #1e293b; color: #fff;
+              border: none; border-radius: 6px; font-size: 13px; font-weight: 600;
+              cursor: pointer; }
+  .btn-run:hover { background: #0f172a; }
+  .btn-run:disabled { background: #9ca3af; cursor: not-allowed; }
+  .btn-ws   { flex: 1; padding: 10px; background: #1d4ed8; color: #fff;
+              border: none; border-radius: 6px; font-size: 13px; font-weight: 600;
+              cursor: pointer; }
+  .btn-ws:hover { background: #1e40af; }
+  .btn-ws:disabled { background: #9ca3af; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -140,12 +188,28 @@
         <button onclick="fillSample(2)">🔴 越界请求（触发 Hallucination Guard）</button>
       </div>
 
-      <button class="btn-run" id="run-btn" onclick="runAnalysis()">分析线索</button>
+      <div class="btn-row">
+        <button class="btn-ws" id="ws-btn" onclick="runWebSocket()">⚡ 实时流式分析</button>
+        <button class="btn-run" id="run-btn" onclick="runAnalysis()">HTTP 分析</button>
+      </div>
       <div class="spinner" id="spinner">⏳ Agent 正在分析…</div>
     </div>
   </div>
 
   <!-- RIGHT: Results -->
+  <div>
+
+  <!-- Live Trace Stream (Layer 2: WebSocket) — shown only during WS mode -->
+  <div class="card ws-panel" id="ws-panel" style="display:none;">
+    <h2>⚡ Agent 实时执行流</h2>
+    <div class="ws-status">
+      <div class="ws-dot" id="ws-dot"></div>
+      <span id="ws-status-text">等待连接…</span>
+      <span style="margin-left:auto;font-family:monospace;font-size:10px;color:#9ca3af;" id="ws-trace-id"></span>
+    </div>
+    <div class="live-stream" id="live-stream"></div>
+  </div>
+
   <div id="result-panel">
 
     <!-- Score + Intent -->
@@ -214,6 +278,7 @@
     </div>
 
   </div><!-- /result-panel -->
+  </div><!-- /right column -->
 </div>
 
 <script>
@@ -449,6 +514,114 @@ function renderTimeline(events) {
 
 function escHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Layer 2: WebSocket real-time trace stream ─────────────────────────────────
+let _ws = null;
+let _liveTrace = [];   // collect trace events for renderTimeline after done
+
+function setWsState(state, statusText, traceId) {
+  const dot  = document.getElementById('ws-dot');
+  const text = document.getElementById('ws-status-text');
+  const tid  = document.getElementById('ws-trace-id');
+  dot.className = `ws-dot ${state}`;
+  text.textContent = statusText;
+  if (traceId) tid.textContent = 'trace_id: ' + traceId.slice(0, 8) + '...';
+}
+
+function appendLiveEvent(ev) {
+  const stream = document.getElementById('live-stream');
+  const row = document.createElement('div');
+  row.className = 'ls-row';
+  row.innerHTML = `
+    <span class="ls-badge bg-${ev.step}">${escHtml(ev.step.replace('_',' '))}</span>
+    <span class="ls-text">${escHtml(ev.summary || '')}</span>
+    <span class="ls-tid">#${ev.seq ?? ''}</span>`;
+  stream.appendChild(row);
+  // auto-scroll
+  stream.scrollTop = stream.scrollHeight;
+}
+
+function runWebSocket() {
+  const leadText = document.getElementById('lead-input').value.trim();
+  if (!leadText) { alert('请输入线索内容'); return; }
+  if (_ws && _ws.readyState === WebSocket.OPEN) { _ws.close(); }
+
+  const wsBtn  = document.getElementById('ws-btn');
+  const runBtn = document.getElementById('run-btn');
+  wsBtn.disabled = true;
+  runBtn.disabled = true;
+
+  // Reset live panel
+  document.getElementById('live-stream').innerHTML = '';
+  document.getElementById('ws-panel').style.display = 'block';
+  document.getElementById('result-panel').style.display = 'none';
+  document.getElementById('ws-trace-id').textContent = '';
+  setWsState('connecting', '正在连接…');
+
+  _liveTrace = [];
+
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  _ws = new WebSocket(`${proto}//${location.host}/ws/run`);
+
+  _ws.onopen = () => {
+    setWsState('streaming', 'Agent 正在执行…');
+    _ws.send(JSON.stringify({ lead_text: leadText }));
+  };
+
+  _ws.onmessage = (evt) => {
+    let msg;
+    try { msg = JSON.parse(evt.data); } catch { return; }
+
+    if (msg.type === 'trace') {
+      _liveTrace.push(msg);
+      setWsState('streaming', `步骤 ${(msg.seq ?? 0) + 1}/6  —  ${msg.step}`, msg.trace_id);
+      appendLiveEvent(msg);
+
+    } else if (msg.type === 'done') {
+      // Add "done" marker to live stream
+      const stream = document.getElementById('live-stream');
+      const doneRow = document.createElement('div');
+      doneRow.className = 'ls-done';
+      doneRow.textContent = '✅ Agent 执行完毕 — 渲染结果中…';
+      stream.appendChild(doneRow);
+      stream.scrollTop = stream.scrollHeight;
+
+      setWsState('done', '完成', msg.trace_id);
+
+      // Render full results — pass collected trace for Timeline section
+      renderResult({ answer: msg.answer, trace: _liveTrace });
+      document.getElementById('result-panel').style.display = 'block';
+      document.getElementById('result-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      wsBtn.disabled = false;
+      runBtn.disabled = false;
+
+    } else if (msg.type === 'error') {
+      setWsState('error', '错误: ' + msg.message);
+      const stream = document.getElementById('live-stream');
+      const err = document.createElement('div');
+      err.style = 'color:#f87171;font-size:12px;padding:6px 0;';
+      err.textContent = '❌ ' + msg.message;
+      stream.appendChild(err);
+      wsBtn.disabled = false;
+      runBtn.disabled = false;
+    }
+  };
+
+  _ws.onerror = () => {
+    setWsState('error', '连接失败 — 请确认服务正在运行');
+    wsBtn.disabled = false;
+    runBtn.disabled = false;
+  };
+
+  _ws.onclose = () => {
+    if (document.getElementById('ws-dot').classList.contains('streaming')) {
+      setWsState('error', '连接意外断开');
+      wsBtn.disabled = false;
+      runBtn.disabled = false;
+    }
+  };
 }
 </script>
 </body>

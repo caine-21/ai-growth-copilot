@@ -7,3 +7,6 @@ PyYAML==6.0.2
 
 # Layer 1: config
 pydantic-settings>=2.3.0
+
+# Layer 2: WebSocket support (used by uvicorn/starlette under the hood)
+websockets>=12.0
