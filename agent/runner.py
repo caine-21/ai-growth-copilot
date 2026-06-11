@@ -1,3 +1,6 @@
+# What: 两次 LLM 调用串成 ReAct 循环——Pass 1 路由决策（temperature=0.0 确定性），Pass 2 生成答案（temperature=0.2 允许表达变化）
+# Why: 单次调用无法分离"要查什么"和"查完怎么结论"——Pass 1 出错可以单独调试，不污染 Pass 2；grounding 也只需验证 Pass 2 的输出
+# Alternatives: 单次大 prompt（简单但不可调试）/ LangGraph state machine（更灵活但节点 < 5 时 over-engineering）/ streaming CoT（可观测但 grounding 验证复杂）
 """ReAct runner: route → act → observe → grounding_check → answer."""
 
 import json
@@ -18,6 +21,9 @@ _ASSETS = Path(__file__).parent.parent / "assets"
 SKILL_NAME = "lead-scoring-followup"
 
 
+# What: 从文件读取 forbidden_claims 和 SOP 并注入 system prompt；SOP 只注入前 60 行
+# Why: 业务规则（禁止承诺事项 / 销售 SOP）和代码解耦——销售团队更新规则不需要改代码；SOP 截断是为了控制 prompt token 数量
+# Alternatives: 硬编码在 prompt 字符串里（变更需要部署）/ 全量 SOP 注入（token 超长、信噪比低）/ 向量检索 SOP 相关段落（复杂度不值得）
 def _load_forbidden() -> str:
     return (_ASSETS / "forbidden_claims.md").read_text(encoding="utf-8")
 
@@ -34,10 +40,28 @@ def _load_sop_excerpt() -> str:
     return "\n".join(excerpt)
 
 
-def run(lead_text: str) -> dict:
+def run(
+    lead_text: str,
+    trace_id: str | None = None,
+    trace_sink=None,
+) -> dict:
+    """Run the ReAct agent loop for a single lead.
+
+    Args:
+        lead_text:  Raw lead input text.
+        trace_id:   Optional UUID string. If omitted, Trace generates one.
+                    Pass the same trace_id when reconnecting to a WS session.
+        trace_sink: Optional callable(event_dict) fired after each trace.emit().
+                    Used by the WebSocket layer to stream events in real time.
+                    Must be non-blocking (sync); async callers wrap with
+                    loop.call_soon_threadsafe.
+
+    Returns:
+        dict with keys: answer, trace (list of event dicts), trace_id (str).
+    """
     skill = load_skill(SKILL_NAME)
     skill_version = skill["metadata"].get("version", "unknown")
-    trace = Trace()
+    trace = Trace(trace_id=trace_id, on_emit=trace_sink)
 
     # ── skill_loaded ──────────────────────────────────
     trace.emit(
@@ -177,4 +201,4 @@ def run(lead_text: str) -> dict:
         },
     )
 
-    return {"answer": answer, "trace": trace.events}
+    return {"answer": answer, "trace": trace.events, "trace_id": trace.trace_id}
