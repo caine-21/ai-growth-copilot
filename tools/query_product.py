@@ -5,6 +5,9 @@ from pathlib import Path
 _CATALOG_PATH = Path(__file__).parent.parent / "assets" / "product_catalog.json"
 
 
+# What: 关键词 token 重叠计分——把 query 分词，对产品的 name+category+capabilities+keywords 全文匹配，返回 top 3 + 精确 source 路径
+# Why: 产品库只有 3 条，向量检索是 over-engineering；关键词检索返回确定性结果，grounding validator 才能做精确路径校验；漏召回 = found=false = human review，比错误召回更安全
+# Alternatives: BM25（召回更好但依赖复杂）/ embedding 相似度（语义更强但破坏 grounding 路径校验）/ SQL 精确匹配（无法处理自然语言 query）
 def query_product(query: str, categories: list[str] | None = None) -> dict:
     """Keyword search over product_catalog.json. Returns matches with source citation."""
     catalog = json.loads(_CATALOG_PATH.read_text(encoding="utf-8"))

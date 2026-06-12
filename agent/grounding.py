@@ -1,3 +1,6 @@
+# What: 后置代码校验——解析 LLM 声明的 evidence source 路径，验证字段在 tool_result 里真实存在；失败则清空字段 + 强制 human_review
+# Why: LLM 自评可靠性不可信（运动员当裁判）；schema 验证只检查格式，验不到内容是否来自 tool；用代码做确定性校验是唯一可靠的防幻觉手段
+# Alternatives: 让 LLM 自己 double-check（拒绝，不可靠）/ 纯 prompt 约束（Layer 1，必要但不充分）/ 不做验证直接信任 LLM（高幻觉风险，不可用于销售场景）
 """enforce_grounding: validate evidence citations against actual tool_result."""
 
 from typing import Any
@@ -53,6 +56,9 @@ def enforce_grounding(answer: dict, tool_result: dict | None) -> dict:
     return answer
 
 
+# What: 从 "tool:query_product#products[0].price_range" 格式中提取产品索引和字段名，用于 enforce_grounding 的路径校验
+# Why: LLM 会编造格式正确但指向不存在字段的路径；regex 解析后直接查 dict，确定性高、无歧义
+# Alternatives: 字符串 split（脆弱，格式变化即崩）/ jsonpath 库（依赖过重，这个格式用正则已经足够）
 def _parse_source(source: str) -> tuple[int | None, str | None]:
     """Parse 'tool:query_product#products[0].price_range' → (0, 'price_range')."""
     import re
