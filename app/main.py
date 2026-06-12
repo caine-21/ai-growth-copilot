@@ -10,6 +10,7 @@ Startup:
     uvicorn app.main:app --reload     (explicit form)
 """
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, WebSocket
@@ -19,8 +20,28 @@ from pydantic import BaseModel
 
 from agent.runner import run
 from app.api.ws import handle as ws_handle
+from app.core.config import settings
 
-app = FastAPI(title="AI Growth Copilot")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Layer 3: create tables on startup if DATABASE_URL is configured.
+    # CREATE TABLE IF NOT EXISTS — idempotent, safe to run every time.
+    if settings.database_url:
+        try:
+            from app.db.raw import create_tables
+            await create_tables()
+            print("[db] tables ready")
+        except Exception as exc:
+            # Non-fatal: app still runs, persistence just won't work.
+            print(f"[db] startup failed: {exc} — running without persistence")
+    yield
+    if settings.database_url:
+        from app.db.raw import close_pool
+        await close_pool()
+
+
+app = FastAPI(title="AI Growth Copilot", lifespan=lifespan)
 
 WEB_DIR = Path(__file__).parent.parent / "web"
 app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")

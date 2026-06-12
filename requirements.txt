@@ -10,3 +10,6 @@ pydantic-settings>=2.3.0
 
 # Layer 2: WebSocket support (used by uvicorn/starlette under the hood)
 websockets>=12.0
+
+# Layer 3: PostgreSQL persistence (raw asyncpg — no ORM)
+asyncpg>=0.29

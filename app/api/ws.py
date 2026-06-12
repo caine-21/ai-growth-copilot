@@ -43,6 +43,27 @@ from typing import Any
 from fastapi import WebSocket, WebSocketDisconnect
 
 from agent.runner import run as agent_run
+from app.core.config import settings
+
+
+async def _persist(trace_id: str, lead_text: str, answer: dict, events: list[dict]) -> None:
+    """Fire-and-forget: save run + all trace events to Postgres.
+
+    Best-effort — exceptions are swallowed so a DB hiccup never breaks
+    the WebSocket response that the client already received.
+    """
+    try:
+        from app.db.raw import save_run, save_event
+        await save_run(trace_id, status="completed", answer=answer)
+        for ev in events:
+            await save_event(
+                trace_id=trace_id,
+                seq=ev.get("seq", 0),
+                step=ev.get("step", ""),
+                payload=ev,
+            )
+    except Exception as exc:  # noqa: BLE001
+        print(f"[db] persist failed for {trace_id}: {exc}")
 
 
 async def handle(websocket: WebSocket) -> None:
@@ -96,12 +117,13 @@ async def handle(websocket: WebSocket) -> None:
     task = asyncio.create_task(run_agent())
 
     # ── Stream trace events to client ─────────────────────────────────────────
+    server_events: list[dict] = []  # collected for DB persistence
     try:
         while True:
             item = await queue.get()
             if item is _DONE:
                 break
-            # item is an event dict; add "type" discriminator
+            server_events.append(item)
             await websocket.send_json({"type": "trace", **item})
     except WebSocketDisconnect:
         task.cancel()
@@ -115,6 +137,11 @@ async def handle(websocket: WebSocket) -> None:
             "trace_id": result["trace_id"],
             "answer": result["answer"],
         })
+        # Persist after the client gets its response — fire-and-forget
+        if settings.database_url:
+            asyncio.create_task(
+                _persist(result["trace_id"], lead_text, result["answer"], server_events)
+            )
     except Exception as exc:
         await websocket.send_json({"type": "error", "message": str(exc)})
     finally:
