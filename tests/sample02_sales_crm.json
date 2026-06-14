@@ -1,0 +1,8 @@
+{
+  "lead_text": "我们公司做 B2B 工业品销售，有 20 个销售人员，线索量大但跟进不及时，很多机会白白流失。想了解 AI 销售工具能不能帮我们做线索打分和自动写跟进话术，我们用钉钉做 CRM。",
+  "expected": {
+    "intent_level": "medium",
+    "need_human_review": true,
+    "note": "产品信号明确（线索打分/话术/CRM对接）→工具触发；但缺预算和时间表 → need_human_review=true"
+  }
+}

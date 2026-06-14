@@ -1,0 +1,8 @@
+{
+  "lead_text": "我们老板想先跑一个 AI 客服 POC 验证效果，不想一上来就大规模采购。有没有试点方案？我们有 50 个常见问题，希望 1 个月内出效果报告，再决定是否扩大投入。有验收负责人，预算约 5 万以内。",
+  "expected": {
+    "intent_level": "high",
+    "need_human_review": false,
+    "note": "明确匹配 Pilot Pack：POC/试点/1个月/50 FAQ；预算 ≤5万 = Pilot 价格带；BANT 基本完整"
+  }
+}

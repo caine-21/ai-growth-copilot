@@ -2,24 +2,15 @@
 
 ★ Layer 2 — Real-time Agent Trace Dashboard
 
-This is the project's signature feature. Every step of the Agent's ReAct loop
-(skill_loaded → route_decision → tool_call → tool_result → grounding_check →
-answer_generated) is streamed to the browser *as it happens*, rather than
-returning a single JSON blob when everything finishes.
+Every step of the Agent's ReAct loop (skill_loaded → route_decision →
+tool_call → tool_result → grounding_check → answer_generated) is streamed
+to the browser as it happens.
 
-Design: Sync→async bridge
+Design: async trace queue
 --------------------------
-Layer 2 ships before the LLM calls are made async (that's Layer 4). The agent's
-run() is still a synchronous function, so we can't just await it. The bridge:
-
-  asyncio.to_thread(run, ...)              — offload sync run() to a threadpool
-  trace.on_emit → call_soon_threadsafe     — push events into an asyncio.Queue
-  WebSocket coroutine ← queue.get()       — drain queue and send to client
-
-When Layer 4 converts run() to async, the threadpool + call_soon_threadsafe
-bridge simplifies to a direct await call — that simplification is itself a
-good interview talking point ("I started with the sync bridge, removed it
-once the loop went async").
+Layer 4 made run() fully async, so trace events are emitted from within the
+event loop. trace_sink calls queue.put_nowait() directly — no thread bridge,
+no call_soon_threadsafe needed.
 
 Wire protocol
 -------------
@@ -44,26 +35,97 @@ from fastapi import WebSocket, WebSocketDisconnect
 
 from agent.runner import run as agent_run
 from app.core.config import settings
+from app import state as app_state
 
 
-async def _persist(trace_id: str, lead_text: str, answer: dict, events: list[dict]) -> None:
-    """Fire-and-forget: save run + all trace events to Postgres.
+async def _fire_shadow(
+    source_trace_id: str,
+    lead_text: str,
+    control_answer: dict,
+) -> None:
+    """Best-effort shadow run — exceptions never propagate to caller.
 
-    Best-effort — exceptions are swallowed so a DB hiccup never breaks
-    the WebSocket response that the client already received.
+    control_answer is the in-memory production result.  Passing it in eliminates
+    the race where save_shadow_run would re-read it from the DB before _persist
+    has written it, silently comparing against an empty control.
     """
     try:
-        from app.db.raw import save_run, save_event
-        await save_run(trace_id, status="completed", answer=answer)
-        for ev in events:
-            await save_event(
-                trace_id=trace_id,
-                seq=ev.get("seq", 0),
-                step=ev.get("step", ""),
-                payload=ev,
-            )
+        from agent.runner import run_shadow
+        await run_shadow(lead_text, source_trace_id, control_answer=control_answer)
+    except Exception as exc:
+        print(f"[shadow] fire-and-forget failed for {source_trace_id}: {exc}")
+
+
+async def finalize_run(result: dict, lead_text: str) -> None:
+    """Schedule persistence and optional shadow for a completed agent run.
+
+    Shared by the WS handler and the REST /api/run endpoint so both entry
+    points write to analysis_runs and trigger shadow evaluation identically.
+
+    Uses result["trace"] (the runner's own event list) so both paths supply
+    events in the same way without relying on the WS queue's server_events copy.
+    """
+    if not settings.database_url:
+        return
+    asyncio.create_task(
+        _persist(
+            result["trace_id"],
+            lead_text,
+            result["answer"],
+            result.get("trace", []),
+            status=result.get("run_status", "completed"),
+        )
+    )
+    # Outer guard: shadow is an experiment — its state check must never
+    # propagate an exception into the main persist path.
+    try:
+        shadow_enabled = await app_state.shadow_active()
+    except Exception as exc:
+        print(f"[shadow] shadow_active check failed, skipping: {exc}")
+        shadow_enabled = False
+    if shadow_enabled:
+        asyncio.create_task(
+            _fire_shadow(result["trace_id"], lead_text, result["answer"])
+        )
+
+
+_persist_failures: int = 0  # incremented on every DB write failure; readable via /api/metrics
+
+
+def get_persist_failure_count() -> int:
+    return _persist_failures
+
+
+async def _persist(
+    trace_id: str,
+    lead_text: str,
+    answer: dict,
+    events: list[dict],
+    status: str = "completed",
+) -> None:
+    """Fire-and-forget: save run + all trace events to Postgres atomically.
+
+    Delegates to save_run_with_events which wraps everything in a single
+    transaction on a single connection.  Guarantees: both the run row and all
+    event rows land together, or neither does.  Previously, N+1 separate
+    acquire() calls meant a process crash mid-loop left a partial event list
+    with no marker that the trace was incomplete.
+
+    status is derived by runner.run() from invariant_failures:
+      "completed"   — structurally valid answer
+      "parse_error" — LLM returned unparseable or structurally incomplete output
+      "needs_review"— invariant failure that isn't a parse error
+
+    Best-effort: exceptions are counted and logged so a DB hiccup never breaks
+    the WebSocket response that the client already received.
+    """
+    global _persist_failures
+    try:
+        from app.db.raw import save_run_with_events
+        await save_run_with_events(trace_id, status, answer, lead_text, events)
     except Exception as exc:  # noqa: BLE001
-        print(f"[db] persist failed for {trace_id}: {exc}")
+        _persist_failures += 1
+        print(f"[db] persist failed for {trace_id} (total failures: {_persist_failures}): {exc}")
 
 
 async def handle(websocket: WebSocket) -> None:
@@ -91,27 +153,19 @@ async def handle(websocket: WebSocket) -> None:
         await websocket.close()
         return
 
-    # ── Sync→async bridge ─────────────────────────────────────────────────────
-    loop = asyncio.get_running_loop()
+    # ── Async trace queue ─────────────────────────────────────────────────────
     queue: asyncio.Queue[Any] = asyncio.Queue()
     _DONE = object()  # sentinel placed in queue when agent finishes
 
     def trace_sink(event_dict: dict) -> None:
-        """Called from the worker thread after each trace.emit().
-
-        Must not call asyncio primitives directly — schedule via the event loop.
-        """
-        loop.call_soon_threadsafe(queue.put_nowait, event_dict)
+        # Called synchronously from within the async runner (same event loop).
+        queue.put_nowait(event_dict)
 
     async def run_agent() -> dict:
         try:
-            # asyncio.to_thread runs the sync function in a default threadpool
-            # executor, freeing the event loop to send WebSocket frames while
-            # the LLM call is in flight.
-            result = await asyncio.to_thread(agent_run, lead_text, None, trace_sink)
+            result = await agent_run(lead_text, None, trace_sink)
             return result
         finally:
-            # Signal end-of-stream whether or not run() raised an exception.
             queue.put_nowait(_DONE)
 
     task = asyncio.create_task(run_agent())
@@ -138,10 +192,7 @@ async def handle(websocket: WebSocket) -> None:
             "answer": result["answer"],
         })
         # Persist after the client gets its response — fire-and-forget
-        if settings.database_url:
-            asyncio.create_task(
-                _persist(result["trace_id"], lead_text, result["answer"], server_events)
-            )
+        await finalize_run(result, lead_text)
     except Exception as exc:
         await websocket.send_json({"type": "error", "message": str(exc)})
     finally:

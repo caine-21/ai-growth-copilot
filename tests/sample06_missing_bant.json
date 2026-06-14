@@ -1,0 +1,8 @@
+{
+  "lead_text": "我是技术部的，老板让我调研 AI 客服工单分类方案做个对比报告。我们每天工单量大概 300 条。但我不清楚预算，也不知道谁最终拍板，可能要和采购部对齐。现在只是前期收集信息阶段。",
+  "expected": {
+    "intent_level": "medium",
+    "need_human_review": true,
+    "note": "工具应触发（工单分类 = 明确信号）；缺预算+决策人 = 2项 missing_info → need_human_review 强制 true"
+  }
+}

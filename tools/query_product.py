@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 
 _CATALOG_PATH = Path(__file__).parent.parent / "assets" / "product_catalog.json"
+_CATALOG = json.loads(_CATALOG_PATH.read_text(encoding="utf-8"))
 
 
 # What: 关键词 token 重叠计分——把 query 分词，对产品的 name+category+capabilities+keywords 全文匹配，返回 top 3 + 精确 source 路径
@@ -10,11 +11,10 @@ _CATALOG_PATH = Path(__file__).parent.parent / "assets" / "product_catalog.json"
 # Alternatives: BM25（召回更好但依赖复杂）/ embedding 相似度（语义更强但破坏 grounding 路径校验）/ SQL 精确匹配（无法处理自然语言 query）
 def query_product(query: str, categories: list[str] | None = None) -> dict:
     """Keyword search over product_catalog.json. Returns matches with source citation."""
-    catalog = json.loads(_CATALOG_PATH.read_text(encoding="utf-8"))
     tokens = [t.lower() for t in re.findall(r"\w+", query) if len(t) > 1]
 
     scored: list[tuple[int, int, dict]] = []
-    for i, p in enumerate(catalog["products"]):
+    for i, p in enumerate(_CATALOG["products"]):
         if categories and p["category"] not in categories:
             continue
         hay = " ".join(

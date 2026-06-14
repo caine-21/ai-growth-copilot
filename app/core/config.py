@@ -38,9 +38,21 @@ class Settings(BaseSettings):
     # Layer 3 will validate non-empty on startup.
     database_url: str = ""
 
+    # ── Deployment environment ────────────────────────────────────────────────
+    # Controls startup validation.  "production" enforces Redis for shadow state
+    # (required for correctness with >1 worker).  "development" relaxes to
+    # InMemoryShadowStateStore so the app runs without Redis in dev/CI.
+    environment: str = "development"
+
     # ── Redis ─────────────────────────────────────────────────────────────────
-    # Required in Layer 6 (Cache + Job Queue). Defaults to local for dev.
-    redis_url: str = "redis://localhost:6379/0"
+    # Required in production for cross-worker shadow state (see shadow_state.py).
+    # Empty by default so dev runs without Redis.
+    redis_url: str = ""
+
+    # ── Shadow Evaluation ────────────────────────────────────────────────────
+    # When True, each production run triggers a background V2 shadow run.
+    # Can be toggled at runtime via POST /api/shadow/toggle.
+    shadow_active: bool = False
 
 
 @lru_cache

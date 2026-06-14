@@ -10,7 +10,13 @@ except ImportError:
     _HAS_YAML = False
 
 
+_cache: dict[str, dict] = {}
+
+
 def load_skill(skill_name: str) -> dict:
+    if skill_name in _cache:
+        return _cache[skill_name]
+
     skill_path = (
         Path(__file__).parent.parent / "skills" / skill_name / "SKILL.md"
     )
@@ -25,13 +31,15 @@ def load_skill(skill_name: str) -> dict:
     else:
         meta = _simple_yaml_parse(frontmatter)
 
-    return {
+    result = {
         "name": meta.get("name", skill_name),
         "description": meta.get("description", ""),
         "metadata": meta.get("metadata", {}),
         "body": body.strip(),
         "raw_frontmatter": frontmatter,
     }
+    _cache[skill_name] = result
+    return result
 
 
 def _split_frontmatter(text: str) -> tuple[str, str]:

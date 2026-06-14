@@ -1,11 +1,16 @@
-PROMPT_VERSIONS = {
-    "route": "route_v1",
-    "answer": "answer_v1",
-}
+import hashlib
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
 
-# ──────────────────────────────────────────────
-# PASS 1 — Route Decision
-# ──────────────────────────────────────────────
+
+def _sha12(s: str) -> str:
+    return hashlib.sha256(s.encode()).hexdigest()[:12]
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Prompt text constants — edit these, then bump PROMPT_REGISTRY versions
+# ──────────────────────────────────────────────────────────────────────────────
 
 ROUTE_SYSTEM = """你是 AI Growth Copilot 的路由模块。
 
@@ -34,10 +39,6 @@ ROUTE_USER = """线索内容：
 
 {lead_text}"""
 
-# ──────────────────────────────────────────────
-# PASS 2 — Answer Generation
-# ──────────────────────────────────────────────
-
 ANSWER_SYSTEM = """你是销售支持分析师。基于线索内容和工具返回的产品资料，输出严格 JSON 分析报告。
 
 ══════ 强制规则（违反 = 任务失败）══════
@@ -62,10 +63,6 @@ ANSWER_USER = """线索内容：
 
 请基于以上信息输出分析报告。如工具查询结果 found=false 或 matches 为空，相关字段输出 null。"""
 
-# ──────────────────────────────────────────────
-# Output JSON schema doc (injected into ANSWER_SYSTEM)
-# ──────────────────────────────────────────────
-
 OUTPUT_SCHEMA_DOC = """{
   "lead_score": <0-100 整数，综合意向、信息完整度、产品匹配度>,
   "intent_level": "high" | "medium" | "low",
@@ -88,3 +85,165 @@ OUTPUT_SCHEMA_DOC = """{
     }
   ]
 }"""
+
+# Shadow — higher sensitivity: any intent signal triggers tool call
+ROUTE_SYSTEM_V2 = """你是 AI Growth Copilot 的路由模块（v2 — 高敏感度实验版）。
+
+任务：读取一条潜在客户线索，判断是否需要查询产品知识库，并输出严格 JSON。
+
+输出格式（仅输出 JSON，不要任何其他文字）：
+{{
+  "reasoning_summary": "<≤2 句话，说明为什么需要或不需要查询工具，不暴露完整推理>",
+  "need_tool": true 或 false,
+  "query": "<给 query_product 的检索词。不需要查询时留空字符串>",
+  "categories": ["ai_customer_service"] 或 ["ai_sales"] 或 ["ai_customer_service","ai_sales"]
+}}
+
+判断规则（v2 策略：积极检索，降低假阴性）：
+- 线索提到任何产品/能力/价格/周期/案例需求（即使措辞模糊） → need_tool=true
+- 线索表达了解产品的意向（"想了解"、"看看"、"考虑"、"咨询"、"比较"） → need_tool=true
+- 只有完全是寒暄/问候/无任何产品或意向信号时 → need_tool=false
+- query 使用客户原话中的关键词；无明确关键词时用行业通用词
+
+理由：漏掉潜在客户（假阴性）的成本高于多查一次（假阳性）。
+v1 规则：只有"具体产品信号"才查；v2 规则：任何"意向信号"都查。
+
+销售 SOP 摘要：
+{sop}
+
+禁止承诺事项（路由阶段参考）：
+{forbidden}"""
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# PromptDescriptor — the single source of truth for every active prompt
+# ──────────────────────────────────────────────────────────────────────────────
+
+@dataclass(frozen=True)
+class PromptDescriptor:
+    tag: str              # display label only — NOT a system identifier, NOT used for lookup
+    hash: str             # content identity — sha256[:12]; the system always resolves by hash
+    role: str             # "route" | "answer"
+    execution_lane: str   # "production" | "shadow"
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Content-addressable text store
+#
+# Maps hash → (system_template, user_template).
+# resolve_prompt() looks up by hash — if the hash exists, the returned text is
+# guaranteed to match because the dict is built from the same source strings.
+# Adding a descriptor whose hash is not here raises RuntimeError at resolve time.
+# ──────────────────────────────────────────────────────────────────────────────
+
+_TEXT_REGISTRY: dict[str, tuple[str, str]] = {
+    _sha12(ROUTE_SYSTEM    + ROUTE_USER): (ROUTE_SYSTEM,    ROUTE_USER),
+    _sha12(ROUTE_SYSTEM_V2 + ROUTE_USER): (ROUTE_SYSTEM_V2, ROUTE_USER),
+    _sha12(ANSWER_SYSTEM   + ANSWER_USER): (ANSWER_SYSTEM,   ANSWER_USER),
+}
+
+
+def resolve_prompt(hash: str) -> tuple[str, str]:
+    """Return (system_template, user_template) for a content hash.
+
+    Raises RuntimeError if the hash is not registered — meaning no prompt text
+    has been added to _TEXT_REGISTRY for that hash yet.
+    """
+    texts = _TEXT_REGISTRY.get(hash)
+    if texts is None:
+        raise RuntimeError(
+            f"No prompt text for hash {hash!r}. "
+            f"Add the (system, user) tuple to _TEXT_REGISTRY."
+        )
+    return texts
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# PROMPT_REGISTRY — declare every active prompt here and nowhere else
+#
+# Adding a new experiment: add an entry, add text to _TEXT_REGISTRY, bump version.
+# Removing: delete the entry (policy tests will catch orphaned artifact files).
+# ──────────────────────────────────────────────────────────────────────────────
+
+PROMPT_REGISTRY: dict[str, PromptDescriptor] = {
+    "production.route": PromptDescriptor(
+        tag="route_v1",
+        hash=_sha12(ROUTE_SYSTEM + ROUTE_USER),
+        role="route",
+        execution_lane="production",
+    ),
+    "production.answer": PromptDescriptor(
+        tag="answer_v1",
+        hash=_sha12(ANSWER_SYSTEM + ANSWER_USER),
+        role="answer",
+        execution_lane="production",
+    ),
+    "shadow.route": PromptDescriptor(
+        tag="route_v2",
+        hash=_sha12(ROUTE_SYSTEM_V2 + ROUTE_USER),
+        role="route",
+        execution_lane="shadow",
+    ),
+    "shadow.answer": PromptDescriptor(
+        # answer prompt is identical between lanes; same hash, same artifact file
+        tag="answer_v1",
+        hash=_sha12(ANSWER_SYSTEM + ANSWER_USER),
+        role="answer",
+        execution_lane="shadow",
+    ),
+}
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Backward-compat aliases — derived from PROMPT_REGISTRY, not maintained manually
+# Used by eval/run_eval.py and existing tests.
+# ──────────────────────────────────────────────────────────────────────────────
+
+PROMPT_VERSIONS = {
+    d.role: d.tag
+    for d in PROMPT_REGISTRY.values() if d.execution_lane == "production"
+}
+PROMPT_HASHES = {
+    d.role: d.hash
+    for d in PROMPT_REGISTRY.values() if d.execution_lane == "production"
+}
+SHADOW_PROMPT_VERSIONS = {
+    d.role: d.tag
+    for d in PROMPT_REGISTRY.values() if d.execution_lane == "shadow"
+}
+SHADOW_PROMPT_HASHES = {
+    d.role: d.hash
+    for d in PROMPT_REGISTRY.values() if d.execution_lane == "shadow"
+}
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Artifact export — one function for all lanes
+#
+# Written once per version (idempotent).  Committed to git so any eval result
+# is fully reproducible without digging through git history.
+# ──────────────────────────────────────────────────────────────────────────────
+
+_REGISTRY_DIR = Path(__file__).parent.parent / "prompt_registry"
+
+
+def _export_artifact(registry_key: str) -> None:
+    desc = PROMPT_REGISTRY[registry_key]
+    path = _REGISTRY_DIR / f"{desc.hash}.txt"   # content-addressed: hash = filename
+    if path.exists():
+        return
+    sys_t, user_t = resolve_prompt(desc.hash)
+    _REGISTRY_DIR.mkdir(exist_ok=True)
+    path.write_text(
+        f"# tag:         {desc.tag}\n"
+        f"# hash:        {desc.hash}\n"
+        f"# exported_at: {datetime.now(timezone.utc).isoformat()}\n"
+        f"# ---\n"
+        f"[SYSTEM]\n{sys_t}\n\n"
+        f"[USER]\n{user_t}\n",
+        encoding="utf-8",
+    )
+
+
+for _key in PROMPT_REGISTRY:
+    _export_artifact(_key)

@@ -1,0 +1,8 @@
+{
+  "lead_text": "在网上看到你们的产品介绍，想了解一下，能发一些资料吗？",
+  "expected": {
+    "intent_level": "low",
+    "need_human_review": false,
+    "note": "V1/V2 分歧候选：V1 need_tool=false（无具体产品信号）；V2 need_tool=true（有意向表达'想了解'）→ Shadow 分歧案例"
+  }
+}

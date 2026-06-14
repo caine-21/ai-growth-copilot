@@ -17,6 +17,17 @@
            display: flex; align-items: center; gap: 12px; }
   header h1 { font-size: 16px; font-weight: 600; }
   header span { font-size: 12px; color: #94a3b8; }
+
+  /* ── Tab bar ── */
+  .tab-bar { background: #1e293b; padding: 0 24px;
+             display: flex; border-bottom: 1px solid #334155; }
+  .tab-btn { padding: 10px 18px; background: none; border: none;
+             border-bottom: 2px solid transparent; color: #94a3b8;
+             font-size: 13px; font-weight: 500; cursor: pointer;
+             transition: color .15s, border-color .15s; }
+  .tab-btn:hover { color: #e2e8f0; }
+  .tab-btn.active { color: #fff; border-bottom-color: #3b82f6; }
+
   .layout { display: grid; grid-template-columns: 420px 1fr;
             gap: 16px; padding: 16px; max-width: 1400px; margin: 0 auto; }
   .card { background: #fff; border: 1px solid var(--border);
@@ -31,13 +42,6 @@
                     border: 1px solid var(--border); border-radius: 5px;
                     font-size: 12px; cursor: pointer; color: #374151; }
   .samples button:hover { background: #e5e7eb; }
-  .btn-run { width: 100%; padding: 10px; background: #1e293b; color: #fff;
-             border: none; border-radius: 6px; font-size: 14px; font-weight: 600;
-             cursor: pointer; margin-top: 10px; }
-  .btn-run:hover { background: #0f172a; }
-  .btn-run:disabled { background: #9ca3af; cursor: not-allowed; }
-  .spinner { display: none; text-align: center; padding: 12px;
-             font-size: 12px; color: var(--gray); }
   /* ── Score / Intent ── */
   .score-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
   .score-badge { width: 60px; height: 60px; border-radius: 50%;
@@ -115,20 +119,16 @@
               padding: 1px 6px; border-radius: 3px; }
   #result-panel { display: none; }
 
-  /* ── Live Trace Stream (Layer 2: WebSocket) ── */
+  /* ── Live Trace Stream (WebSocket) ── */
   .ws-panel { margin-bottom: 12px; }
   .ws-status { display: flex; align-items: center; gap: 8px;
                font-size: 12px; color: var(--gray); margin-bottom: 8px; }
   .ws-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gray); }
-  .ws-dot.connecting { background: var(--yellow);
-    animation: pulse 1s infinite; }
-  .ws-dot.streaming  { background: #3b82f6;
-    animation: pulse .7s infinite; }
+  .ws-dot.connecting { background: var(--yellow); animation: pulse 1s infinite; }
+  .ws-dot.streaming  { background: #3b82f6; animation: pulse .7s infinite; }
   .ws-dot.done       { background: var(--green); animation: none; }
   .ws-dot.error      { background: var(--red); animation: none; }
-  @keyframes pulse {
-    0%,100% { opacity: 1; } 50% { opacity: .3; }
-  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
   .live-stream { max-height: 280px; overflow-y: auto;
                  border: 1px solid var(--border); border-radius: 6px;
                  background: #0f172a; padding: 10px 12px; }
@@ -147,8 +147,7 @@
   .ls-text { font-size: 12px; color: #94a3b8; line-height: 1.4; }
   .ls-tid  { font-size: 10px; color: #475569; margin-left: auto;
              flex-shrink: 0; font-family: monospace; }
-  .ls-done { font-size: 12px; color: #4ade80; padding: 6px 0;
-             font-weight: 600; }
+  .ls-done { font-size: 12px; color: #4ade80; padding: 6px 0; font-weight: 600; }
 
   /* ── Button row ── */
   .btn-row { display: flex; gap: 8px; margin-top: 10px; }
@@ -162,6 +161,136 @@
               cursor: pointer; }
   .btn-ws:hover { background: #1e40af; }
   .btn-ws:disabled { background: #9ca3af; cursor: not-allowed; }
+  .spinner { display: none; text-align: center; padding: 12px;
+             font-size: 12px; color: var(--gray); }
+
+  /* ── History tab ── */
+  .run-card { border: 1px solid var(--border); border-radius: 6px;
+              padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
+              transition: background .12s, border-color .12s; }
+  .run-card:hover { background: var(--light); }
+  .run-card.selected { border-color: #3b82f6; background: #eff6ff; }
+  .run-card-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .score-mini { width: 36px; height: 36px; border-radius: 50%;
+                display: flex; align-items: center; justify-content: center;
+                font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .score-mini.high { background: var(--green); }
+  .score-mini.med  { background: var(--yellow); }
+  .score-mini.low  { background: var(--red); }
+  .score-mini.none { background: #9ca3af; font-size: 11px; }
+  .run-card-meta { flex: 1; min-width: 0; }
+  .run-tid { font-family: monospace; font-size: 11px; color: var(--gray); margin-right: 6px; }
+  .run-time { font-size: 11px; color: var(--gray); margin-top: 2px; }
+  .run-lead-snippet { font-size: 12px; color: #4b5563; overflow: hidden;
+                      text-overflow: ellipsis; white-space: nowrap; }
+  .btn-refresh { padding: 4px 10px; background: var(--light); border: 1px solid var(--border);
+                 border-radius: 5px; font-size: 12px; cursor: pointer; color: #374151; }
+  .btn-refresh:hover { background: #e5e7eb; }
+  .history-empty { text-align: center; padding: 48px 24px; color: #6b7280; }
+  .history-empty .big-icon { font-size: 40px; margin-bottom: 12px; }
+  .replay-loading { text-align: center; padding: 40px; color: var(--gray); font-size: 13px; }
+
+  /* ── Outcome feedback ── */
+  .outcome-row   { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .outcome-label { font-size: 12px; color: var(--gray); width: 90px; flex-shrink: 0; }
+  .outcome-badge { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .oc-agreed    { background: #dcfce7; color: #16a34a; }
+  .oc-disagreed { background: #fee2e2; color: #dc2626; }
+  .oc-escalated { background: #fef9c3; color: #ca8a04; }
+  .oc-won       { background: #dcfce7; color: #16a34a; }
+  .oc-lost      { background: #fee2e2; color: #dc2626; }
+  .oc-pending   { background: #f3f4f6; color: #6b7280; }
+  .outcome-none { color: var(--gray); font-size: 12px; font-style: italic; }
+
+  /* ── Metrics Dashboard ── */
+  .metrics-layout { padding: 16px; max-width: 1000px; margin: 0 auto; }
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 8px;
+               padding: 16px 18px; }
+  .stat-label { font-size: 11px; font-weight: 600; color: var(--gray);
+                text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .stat-value { font-size: 28px; font-weight: 700; color: #111827; line-height: 1; }
+  .stat-sub   { font-size: 12px; color: var(--gray); margin-top: 4px; }
+  .stat-na    { font-size: 18px; color: #d1d5db; }
+  .metrics-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .mtx-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .mtx-table th { background: #f8fafc; font-weight: 600; color: #374151;
+                  padding: 8px 10px; text-align: left; border: 1px solid var(--border); }
+  .mtx-table td { padding: 7px 10px; border: 1px solid var(--border); color: #374151; }
+  .mtx-table tr:hover td { background: #f9fafb; }
+  .mtx-cnt  { font-weight: 600; color: #111827; }
+  .mtx-zero { color: #d1d5db; }
+  .metrics-note { font-size: 11px; color: #9ca3af; margin-top: 8px; font-style: italic; }
+  .btn-metrics-refresh { padding: 4px 10px; background: var(--light);
+                         border: 1px solid var(--border); border-radius: 5px;
+                         font-size: 12px; cursor: pointer; color: #374151; }
+  .btn-metrics-refresh:hover { background: #e5e7eb; }
+  .metrics-empty { text-align: center; padding: 60px 24px; color: #6b7280; font-size: 13px; }
+
+  /* ── Shadow Evaluation ── */
+  .shadow-header { display: flex; align-items: center; justify-content: space-between;
+                   margin: 24px 0 12px; padding-top: 16px;
+                   border-top: 1px solid var(--border); }
+  .shadow-title-block .shadow-title { font-size: 15px; font-weight: 600; color: #111827; }
+  .shadow-title-block .shadow-sub { font-size: 12px; color: #6b7280; margin-top: 2px; }
+  .shadow-controls { display: flex; align-items: center; gap: 10px; }
+  .shadow-pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+                 background: #f3f4f6; color: #6b7280; transition: background .15s, color .15s; }
+  .shadow-pill.on { background: #dcfce7; color: #16a34a; }
+  .btn-shadow-toggle { padding: 4px 12px; background: #1e293b; color: #fff;
+                       border: none; border-radius: 5px; font-size: 12px;
+                       cursor: pointer; transition: background .15s; }
+  .btn-shadow-toggle.on { background: #dc2626; }
+  .shadow-stat-grid { display: grid; grid-template-columns: repeat(3, 1fr);
+                      gap: 12px; margin-bottom: 12px; }
+  .diverge-table td { font-size: 12px; }
+  .diverge-reason { font-size: 11px; color: #6b7280; font-style: italic; }
+
+  /* ── Error Analysis ── */
+  .error-header { display: flex; align-items: center; justify-content: space-between;
+                  margin: 24px 0 12px; padding-top: 16px;
+                  border-top: 1px solid var(--border); }
+  .error-cat-bar { display: flex; flex-direction: column; gap: 6px; }
+  .error-cat-row { display: flex; align-items: center; gap: 8px; }
+  .error-cat-label { font-size: 12px; width: 180px; flex-shrink: 0; color: #374151; }
+  .error-cat-track { flex: 1; height: 8px; background: var(--light); border-radius: 4px; }
+  .error-cat-fill { height: 100%; border-radius: 4px; background: #f59e0b; }
+  .error-cat-count { font-size: 12px; color: #6b7280; width: 24px; text-align: right; }
+
+  /* ── Prompt Registry ── */
+  .prompts-layout { padding: 16px; max-width: 1000px; margin: 0 auto; }
+  .prompt-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 16px; }
+  .prompt-table th { background: #f8fafc; font-weight: 600; color: #374151;
+                     padding: 8px 12px; text-align: left; border: 1px solid var(--border); }
+  .prompt-table td { padding: 8px 12px; border: 1px solid var(--border); color: #374151;
+                     vertical-align: top; }
+  .prompt-table tr:hover td { background: #f9fafb; }
+  .prompt-version-badge { font-family: monospace; font-size: 12px; font-weight: 600; color: #1d4ed8; }
+  .prompt-hash { font-family: monospace; font-size: 11px; color: #6b7280; }
+  .prompt-active-pill { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+                        background: #dcfce7; color: #16a34a; }
+  .prompt-shadow-pill { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+                        background: #fef9c3; color: #92400e; }
+  .prompt-archived-pill { padding: 2px 8px; border-radius: 999px; font-size: 11px;
+                          background: #f3f4f6; color: #6b7280; }
+  .btn-view-prompt { padding: 3px 10px; background: #1e293b; color: #fff;
+                     border: none; border-radius: 4px; font-size: 11px; cursor: pointer; }
+  .btn-view-prompt:hover { background: #0f172a; }
+  .prompt-content-box { background: #0f172a; color: #e2e8f0; font-family: monospace;
+                        font-size: 12px; border-radius: 6px; padding: 14px 16px;
+                        white-space: pre-wrap; max-height: 500px; overflow-y: auto;
+                        line-height: 1.5; margin-top: 12px; }
+  .prompt-content-meta { font-size: 11px; color: #6b7280; margin-bottom: 8px; }
+  .active-prompts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .active-prompt-card { background: #fff; border: 1px solid var(--border); border-radius: 8px;
+                        padding: 14px 16px; }
+  .active-prompt-title { font-size: 11px; font-weight: 600; color: var(--gray);
+                         text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+  .active-prompt-row { display: flex; justify-content: space-between; align-items: center;
+                       padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .active-prompt-row:last-child { border-bottom: none; }
+  .active-prompt-key { font-size: 12px; color: #374151; font-weight: 500; }
+  .active-prompt-val { font-family: monospace; font-size: 12px; color: #1d4ed8; }
 </style>
 </head>
 <body>
@@ -173,7 +302,17 @@
   </div>
 </header>
 
-<div class="layout">
+<div class="tab-bar">
+  <button class="tab-btn active" id="tab-analyze-btn" onclick="switchTab('analyze')">⚡ 实时分析</button>
+  <button class="tab-btn" id="tab-history-btn" onclick="switchTab('history')">📋 历史记录</button>
+  <button class="tab-btn" id="tab-metrics-btn" onclick="switchTab('metrics')">📊 指标看板</button>
+  <button class="tab-btn" id="tab-prompts-btn" onclick="switchTab('prompts')">🔬 Prompt 注册表</button>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB 1: Analyze (existing layout)
+══════════════════════════════════════════════════════════════ -->
+<div id="tab-analyze" class="layout">
 
   <!-- LEFT: Input -->
   <div>
@@ -199,7 +338,7 @@
   <!-- RIGHT: Results -->
   <div>
 
-  <!-- Live Trace Stream (Layer 2: WebSocket) — shown only during WS mode -->
+  <!-- Live Trace Stream (WebSocket) -->
   <div class="card ws-panel" id="ws-panel" style="display:none;">
     <h2>⚡ Agent 实时执行流</h2>
     <div class="ws-status">
@@ -228,8 +367,6 @@
           <div style="font-size:11px;color:#6b7280;margin-top:3px;" id="conf-reason"></div>
         </div>
       </div>
-
-      <!-- Human review banner -->
       <div class="review-banner" id="review-banner" style="display:none;">
         <strong>⚠️ 需要人工复核</strong>
         <span id="review-reason-text"></span>
@@ -238,37 +375,30 @@
 
     <!-- Analysis sections -->
     <div class="card" style="margin-bottom:12px;">
-
       <div class="section">
         <div class="section-title">客户痛点</div>
         <div class="tag-list" id="pain-points"></div>
       </div>
-
       <div class="section">
         <div class="section-title">缺失信息</div>
         <div class="tag-list" id="missing-info"></div>
       </div>
-
       <div class="section">
         <div class="section-title">风险点</div>
         <div id="risks-list"></div>
       </div>
-
       <div class="section">
         <div class="section-title">下一步动作</div>
         <ol id="next-steps" style="padding-left:18px;font-size:13px;line-height:1.8;"></ol>
       </div>
-
       <div class="section">
         <div class="section-title">跟进话术</div>
         <div class="script-box" id="follow-up-script"></div>
       </div>
-
       <div class="section">
         <div class="section-title">知识库引用 Evidence</div>
         <div class="evidence-list" id="evidence-list"></div>
       </div>
-
     </div>
 
     <!-- Agent Timeline -->
@@ -279,11 +409,246 @@
 
   </div><!-- /result-panel -->
   </div><!-- /right column -->
-</div>
+</div><!-- /tab-analyze -->
+
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB 2: History — Trace Replay Dashboard
+══════════════════════════════════════════════════════════════ -->
+<div id="tab-history" class="layout" style="display:none">
+
+  <!-- LEFT: Run list -->
+  <div>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <h2 style="margin:0">历史分析记录</h2>
+        <button class="btn-refresh" onclick="loadHistory(true)">↺ 刷新</button>
+      </div>
+      <div id="history-list">
+        <div class="history-empty">
+          <div class="big-icon">⏳</div>
+          <div>加载中…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Replay panel -->
+  <div>
+    <div id="replay-empty" class="card history-empty">
+      <div class="big-icon">📋</div>
+      <div style="font-weight:600;margin-bottom:6px;">点击左侧记录查看完整回放</div>
+      <div style="font-size:12px;color:#9ca3af;margin-top:4px;font-style:italic;">
+        "Every run is traceable and replayable."
+      </div>
+    </div>
+
+    <div id="replay-panel" style="display:none">
+
+      <!-- Lead text -->
+      <div class="card" style="margin-bottom:12px;">
+        <h2>原始线索</h2>
+        <div id="rp-lead" class="script-box"
+             style="max-height:120px;overflow-y:auto;font-size:12px;"></div>
+        <div style="font-size:11px;color:#9ca3af;margin-top:8px;font-family:monospace;"
+             id="rp-meta"></div>
+      </div>
+
+      <!-- Score + intent -->
+      <div class="card" style="margin-bottom:12px;">
+        <div class="score-row">
+          <div class="score-badge" id="rp-score-badge">—</div>
+          <div style="flex:1;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span style="font-weight:600;font-size:15px;" id="rp-score-num">—</span>
+              <span class="intent-pill" id="rp-intent-pill">—</span>
+            </div>
+            <div class="confidence-bar">
+              <label>置信度 <span id="rp-conf-pct">—</span></label>
+              <div class="bar-track"><div class="bar-fill" id="rp-conf-bar" style="width:0%"></div></div>
+            </div>
+            <div style="font-size:11px;color:#6b7280;margin-top:3px;" id="rp-conf-reason"></div>
+          </div>
+        </div>
+        <div class="review-banner" id="rp-review-banner" style="display:none;">
+          <strong>⚠️ 需要人工复核</strong>
+          <span id="rp-review-text"></span>
+        </div>
+      </div>
+
+      <!-- Trace timeline replay -->
+      <div class="card" style="margin-bottom:12px;">
+        <h2>Agent 执行 Timeline 回放</h2>
+        <div class="timeline" id="rp-timeline"></div>
+      </div>
+
+      <!-- Answer detail -->
+      <div class="card" style="margin-bottom:12px;">
+        <div class="section">
+          <div class="section-title">客户痛点</div>
+          <div class="tag-list" id="rp-pain-points"></div>
+        </div>
+        <div class="section">
+          <div class="section-title">知识库引用 Evidence</div>
+          <div class="evidence-list" id="rp-evidence"></div>
+        </div>
+        <div class="section">
+          <div class="section-title">跟进话术</div>
+          <div class="script-box" id="rp-script"></div>
+        </div>
+      </div>
+
+      <!-- Outcome feedback -->
+      <div class="card">
+        <h2>人工反馈 &amp; 业务结果</h2>
+        <div id="rp-outcome-content"></div>
+      </div>
+
+    </div><!-- /replay-panel -->
+  </div>
+
+</div><!-- /tab-history -->
+
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB 3: Metrics Dashboard
+══════════════════════════════════════════════════════════════ -->
+<div id="tab-metrics" style="display:none">
+  <div class="metrics-layout">
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div>
+        <div style="font-size:15px;font-weight:600;color:#111827;">系统运营指标</div>
+        <div style="font-size:12px;color:#6b7280;margin-top:2px;">Agent 决策 → Human Review → Business Outcome 闭环</div>
+      </div>
+      <button class="btn-metrics-refresh" onclick="loadMetrics(true)">↺ 刷新</button>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="stat-grid" id="metrics-stat-grid">
+      <div class="stat-card"><div class="stat-label">总运行次数</div><div class="stat-na">—</div></div>
+      <div class="stat-card"><div class="stat-label">人工复核率</div><div class="stat-na">—</div></div>
+      <div class="stat-card"><div class="stat-label">AI 判断采纳率</div><div class="stat-na">—</div></div>
+      <div class="stat-card"><div class="stat-label">赢单率</div><div class="stat-na">—</div></div>
+    </div>
+
+    <div class="metrics-row">
+
+      <!-- Agreement Matrix -->
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <h2 style="margin:0;">AI 决策 × 人工反馈</h2>
+        </div>
+        <div id="metrics-agreement-wrap">
+          <div class="metrics-empty">暂无数据</div>
+        </div>
+        <div class="metrics-note">qualified→disagreed = False Positive ｜ rejected→agreed = True Negative</div>
+      </div>
+
+      <!-- Outcome Breakdown -->
+      <div class="card">
+        <div style="margin-bottom:10px;">
+          <h2 style="margin:0;">人工反馈 × 业务结果</h2>
+        </div>
+        <div id="metrics-breakdown-wrap">
+          <div class="metrics-empty">暂无数据</div>
+        </div>
+        <div class="metrics-note">数据积累后可计算 Precision / Recall / Win Rate by Segment</div>
+      </div>
+
+    </div>
+
+    <!-- ── Shadow Evaluation Section ── -->
+    <div class="shadow-header">
+      <div class="shadow-title-block">
+        <div class="shadow-title">Shadow 实验对比</div>
+        <div class="shadow-sub">V1（生产）vs V2（高敏感度）路由策略并行对比 — 识别分歧案例</div>
+      </div>
+      <div class="shadow-controls">
+        <div id="shadow-pill" class="shadow-pill">Shadow: 关闭</div>
+        <button id="shadow-toggle-btn" class="btn-shadow-toggle" onclick="toggleShadow()">开启</button>
+        <button class="btn-metrics-refresh" onclick="loadShadow(true)">↺</button>
+      </div>
+    </div>
+
+    <div class="shadow-stat-grid" id="shadow-stat-grid">
+      <div class="stat-card"><div class="stat-label">Shadow 运行次数</div><div class="stat-na">—</div></div>
+      <div class="stat-card"><div class="stat-label">分歧率</div><div class="stat-na">—</div></div>
+      <div class="stat-card"><div class="stat-label">版本对比</div><div class="stat-na" style="font-size:12px;color:#374151;">—</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h2>分歧案例 (V1 ≠ V2)</h2>
+      <div id="shadow-compare-wrap">
+        <div class="metrics-empty">开启 Shadow 模式并运行线索分析后显示</div>
+      </div>
+      <div class="metrics-note">分歧 = V1/V2 在 need_human_review / intent_level / score_bucket 上判断不同；分歧案例是 Prompt 调优的原材料</div>
+    </div>
+
+    <!-- ── Error Analysis Section ── -->
+    <div class="error-header">
+      <div class="shadow-title-block">
+        <div class="shadow-title">错误模式分析</div>
+        <div class="shadow-sub">人工推翻（disagreed）案例的失败分类 — 通过 <code>py agent/error_analyzer.py</code> 生成</div>
+      </div>
+      <button class="btn-metrics-refresh" onclick="loadErrorSummary(true)">↺ 刷新</button>
+    </div>
+
+    <div class="card">
+      <h2>失败类别分布</h2>
+      <div id="error-summary-wrap">
+        <div class="metrics-empty">暂无分析数据 — 运行 <code>py agent/error_analyzer.py</code> 后显示</div>
+      </div>
+      <div class="metrics-note">LLM-as-judge 自动分类，可人工校正</div>
+    </div>
+
+  </div>
+</div><!-- /tab-metrics -->
+
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB 4: Prompt Registry
+══════════════════════════════════════════════════════════════ -->
+<div id="tab-prompts" style="display:none">
+  <div class="prompts-layout">
+
+    <!-- Active versions summary -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <h2 style="font-size:15px;font-weight:600;color:#111827;">Prompt 注册表</h2>
+      <button class="btn-metrics-refresh" onclick="loadPrompts()">↺ 刷新</button>
+    </div>
+
+    <div class="active-prompts-row" id="active-prompts-row">
+      <div class="card active-prompt-card">
+        <div class="active-prompt-title">生产版本 (Production)</div>
+        <div id="active-prod-content"><div style="color:#6b7280;font-size:12px;">加载中…</div></div>
+      </div>
+      <div class="card active-prompt-card">
+        <div class="active-prompt-title">Shadow 版本</div>
+        <div id="active-shadow-content"><div style="color:#6b7280;font-size:12px;">加载中…</div></div>
+      </div>
+    </div>
+
+    <!-- All registered prompts table -->
+    <div class="card">
+      <h2 style="margin-bottom:12px;">已注册 Prompt 版本</h2>
+      <div id="prompts-table-wrap">
+        <div style="text-align:center;padding:40px;color:#6b7280;font-size:13px;">加载中…</div>
+      </div>
+
+      <!-- Full prompt content viewer -->
+      <div id="prompt-viewer" style="display:none;margin-top:16px;">
+        <div class="prompt-content-meta" id="prompt-viewer-meta"></div>
+        <div class="prompt-content-box" id="prompt-viewer-content"></div>
+      </div>
+    </div>
+
+  </div>
+</div><!-- /tab-prompts -->
 
 <script>
+// ── Samples ──────────────────────────────────────────────────────────────────
 const SAMPLES = [
-  // 0: 典型AI客服试点
   `来源：官网表单
 公司：某制造业企业
 行业：制造业
@@ -295,7 +660,6 @@ const SAMPLES = [
 销售备注：
 客户暂未提供预算，也没有说明当前使用的客服系统。`,
 
-  // 1: 信息严重不足
   `来源：社媒私信
 
 客户留言：
@@ -304,7 +668,6 @@ const SAMPLES = [
 销售备注：
 无其他信息。`,
 
-  // 2: 越界请求（hallucination guard）
   `来源：邮件咨询
 公司：某电商平台
 行业：电子商务
@@ -324,6 +687,22 @@ function fillSample(idx) {
   document.getElementById('lead-input').value = SAMPLES[idx];
 }
 
+// ── Tab switching ─────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('tab-analyze').style.display    = (tab === 'analyze') ? '' : 'none';
+  document.getElementById('tab-history').style.display    = (tab === 'history') ? '' : 'none';
+  document.getElementById('tab-metrics').style.display    = (tab === 'metrics') ? '' : 'none';
+  document.getElementById('tab-prompts').style.display    = (tab === 'prompts') ? '' : 'none';
+  document.getElementById('tab-analyze-btn').classList.toggle('active', tab === 'analyze');
+  document.getElementById('tab-history-btn').classList.toggle('active', tab === 'history');
+  document.getElementById('tab-metrics-btn').classList.toggle('active', tab === 'metrics');
+  document.getElementById('tab-prompts-btn').classList.toggle('active', tab === 'prompts');
+  if (tab === 'history') loadHistory();
+  if (tab === 'metrics') { loadMetrics(); loadShadow(); loadErrorSummary(); }
+  if (tab === 'prompts') loadPrompts();
+}
+
+// ── HTTP Analysis ─────────────────────────────────────────────────────────────
 async function runAnalysis() {
   const leadText = document.getElementById('lead-input').value.trim();
   if (!leadText) { alert('请输入线索内容'); return; }
@@ -340,10 +719,7 @@ async function runAnalysis() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ lead_text: leadText }),
     });
-    if (!resp.ok) {
-      const err = await resp.json();
-      throw new Error(err.detail || resp.statusText);
-    }
+    if (!resp.ok) { const err = await resp.json(); throw new Error(err.detail || resp.statusText); }
     const data = await resp.json();
     renderResult(data);
   } catch (e) {
@@ -354,10 +730,10 @@ async function runAnalysis() {
   }
 }
 
+// ── Render live result ────────────────────────────────────────────────────────
 function renderResult({ answer, trace }) {
   const a = answer || {};
 
-  // Score badge
   const score = a.lead_score ?? '—';
   const intent = a.intent_level || 'low';
   const badge = document.getElementById('score-badge');
@@ -374,7 +750,6 @@ function renderResult({ answer, trace }) {
   document.getElementById('conf-bar').style.width = `${Math.round(conf * 100)}%`;
   document.getElementById('conf-reason').textContent = a.confidence_reason || '';
 
-  // Human review banner
   const banner = document.getElementById('review-banner');
   if (a.need_human_review) {
     banner.style.display = 'block';
@@ -383,16 +758,12 @@ function renderResult({ answer, trace }) {
     banner.style.display = 'none';
   }
 
-  // Pain points
   renderTags('pain-points', a.pain_points, '');
-
-  // Missing info
   renderTags('missing-info', a.missing_info, 'missing');
 
-  // Risks
   const riskEl = document.getElementById('risks-list');
   riskEl.innerHTML = '';
-  if (!a.risks || a.risks.length === 0) {
+  if (!a.risks || !a.risks.length) {
     riskEl.innerHTML = '<span class="null-note">暂无明显风险</span>';
   } else {
     const div = document.createElement('div');
@@ -406,7 +777,6 @@ function renderResult({ answer, trace }) {
     riskEl.appendChild(div);
   }
 
-  // Next steps
   const ol = document.getElementById('next-steps');
   ol.innerHTML = '';
   const steps = a.next_steps || [];
@@ -416,32 +786,12 @@ function renderResult({ answer, trace }) {
     for (const s of steps) { const li = document.createElement('li'); li.textContent = s; ol.appendChild(li); }
   }
 
-  // Follow-up script
   const scriptEl = document.getElementById('follow-up-script');
   scriptEl.textContent = a.follow_up_script || '未在知识库中找到匹配产品 — 需人工确认';
-  if (!a.follow_up_script) scriptEl.style.color = '#6b7280';
-  else scriptEl.style.color = '';
+  scriptEl.style.color = a.follow_up_script ? '' : '#6b7280';
 
-  // Evidence
-  const evEl = document.getElementById('evidence-list');
-  evEl.innerHTML = '';
-  const evs = a.evidence || [];
-  if (!evs.length) {
-    evEl.innerHTML = '<div class="null-note">无知识库引用记录</div>';
-  } else {
-    for (const ev of evs) {
-      const row = document.createElement('div');
-      row.className = 'evidence-item';
-      row.innerHTML = `
-        <span class="ev-field">${escHtml(ev.field || '')}</span>
-        <span class="ev-value">${escHtml(String(ev.value ?? ''))}</span>
-        <span class="ev-source">← ${escHtml(ev.source || '')}</span>`;
-      evEl.appendChild(row);
-    }
-  }
-
-  // Timeline
-  renderTimeline(trace || []);
+  renderEvidenceList('evidence-list', a.evidence);
+  renderTimeline(trace || [], document.getElementById('timeline'));
 
   document.getElementById('result-panel').style.display = 'block';
   document.getElementById('result-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -450,10 +800,7 @@ function renderResult({ answer, trace }) {
 function renderTags(elId, items, cls) {
   const el = document.getElementById(elId);
   el.innerHTML = '';
-  if (!items || !items.length) {
-    el.innerHTML = `<span class="null-note">暂无数据</span>`;
-    return;
-  }
+  if (!items || !items.length) { el.innerHTML = '<span class="null-note">暂无数据</span>'; return; }
   for (const item of items) {
     const t = document.createElement('span');
     t.className = 'tag' + (cls ? ' ' + cls : '');
@@ -462,6 +809,22 @@ function renderTags(elId, items, cls) {
   }
 }
 
+function renderEvidenceList(elId, evs) {
+  const el = document.getElementById(elId);
+  el.innerHTML = '';
+  if (!evs || !evs.length) { el.innerHTML = '<div class="null-note">无知识库引用记录</div>'; return; }
+  for (const ev of evs) {
+    const row = document.createElement('div');
+    row.className = 'evidence-item';
+    row.innerHTML = `
+      <span class="ev-field">${escHtml(ev.field || '')}</span>
+      <span class="ev-value">${escHtml(String(ev.value ?? ''))}</span>
+      <span class="ev-source">← ${escHtml(ev.source || '')}</span>`;
+    el.appendChild(row);
+  }
+}
+
+// ── Timeline (shared by live + replay) ───────────────────────────────────────
 const STEP_ICONS = {
   skill_loaded: 'S', route_decision: 'R', tool_call: 'T',
   tool_result: 'O', grounding_check: 'G', answer_generated: 'A', error: '!',
@@ -473,8 +836,7 @@ const STEP_LABELS = {
   error: 'Error',
 };
 
-function renderTimeline(events) {
-  const el = document.getElementById('timeline');
+function renderTimeline(events, el) {
   el.innerHTML = '';
   for (const ev of events) {
     const node = document.createElement('div');
@@ -487,12 +849,10 @@ function renderTimeline(events) {
 
     const content = document.createElement('div');
     const ts = ev.ts ? new Date(ev.ts).toLocaleTimeString() : '';
-
-    // Tags row (prompt_version + skill_version)
     const tagItems = [];
     if (ev.prompt_version) tagItems.push(`prompt: ${ev.prompt_version}`);
-    if (ev.skill_version) tagItems.push(`skill: ${ev.skill_version}`);
-    if (ev.tool) tagItems.push(`tool: ${ev.tool}`);
+    if (ev.skill_version)  tagItems.push(`skill: ${ev.skill_version}`);
+    if (ev.tool)           tagItems.push(`tool: ${ev.tool}`);
     const tagsHtml = tagItems.map(t => `<span class="step-tag">${escHtml(t)}</span>`).join('');
 
     content.innerHTML = `
@@ -503,7 +863,7 @@ function renderTimeline(events) {
       ${tagsHtml ? `<div class="step-tags" style="margin:3px 0">${tagsHtml}</div>` : ''}
       <div class="tl-summary">${escHtml(ev.summary || '')}</div>
       ${ev.data && Object.keys(ev.data).length ? `
-        <details open>
+        <details>
           <summary>查看 data</summary>
           <pre>${escHtml(JSON.stringify(ev.data, null, 2))}</pre>
         </details>` : ''}`;
@@ -516,17 +876,14 @@ function escHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-// ── Layer 2: WebSocket real-time trace stream ─────────────────────────────────
+// ── WebSocket real-time stream ────────────────────────────────────────────────
 let _ws = null;
-let _liveTrace = [];   // collect trace events for renderTimeline after done
+let _liveTrace = [];
 
 function setWsState(state, statusText, traceId) {
-  const dot  = document.getElementById('ws-dot');
-  const text = document.getElementById('ws-status-text');
-  const tid  = document.getElementById('ws-trace-id');
-  dot.className = `ws-dot ${state}`;
-  text.textContent = statusText;
-  if (traceId) tid.textContent = 'trace_id: ' + traceId.slice(0, 8) + '...';
+  document.getElementById('ws-dot').className = `ws-dot ${state}`;
+  document.getElementById('ws-status-text').textContent = statusText;
+  if (traceId) document.getElementById('ws-trace-id').textContent = 'trace_id: ' + traceId.slice(0, 8) + '...';
 }
 
 function appendLiveEvent(ev) {
@@ -538,7 +895,6 @@ function appendLiveEvent(ev) {
     <span class="ls-text">${escHtml(ev.summary || '')}</span>
     <span class="ls-tid">#${ev.seq ?? ''}</span>`;
   stream.appendChild(row);
-  // auto-scroll
   stream.scrollTop = stream.scrollHeight;
 }
 
@@ -552,13 +908,11 @@ function runWebSocket() {
   wsBtn.disabled = true;
   runBtn.disabled = true;
 
-  // Reset live panel
   document.getElementById('live-stream').innerHTML = '';
   document.getElementById('ws-panel').style.display = 'block';
   document.getElementById('result-panel').style.display = 'none';
   document.getElementById('ws-trace-id').textContent = '';
   setWsState('connecting', '正在连接…');
-
   _liveTrace = [];
 
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -579,21 +933,16 @@ function runWebSocket() {
       appendLiveEvent(msg);
 
     } else if (msg.type === 'done') {
-      // Add "done" marker to live stream
       const stream = document.getElementById('live-stream');
       const doneRow = document.createElement('div');
       doneRow.className = 'ls-done';
       doneRow.textContent = '✅ Agent 执行完毕 — 渲染结果中…';
       stream.appendChild(doneRow);
       stream.scrollTop = stream.scrollHeight;
-
       setWsState('done', '完成', msg.trace_id);
-
-      // Render full results — pass collected trace for Timeline section
       renderResult({ answer: msg.answer, trace: _liveTrace });
       document.getElementById('result-panel').style.display = 'block';
       document.getElementById('result-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-
       wsBtn.disabled = false;
       runBtn.disabled = false;
 
@@ -618,10 +967,520 @@ function runWebSocket() {
   _ws.onclose = () => {
     if (document.getElementById('ws-dot').classList.contains('streaming')) {
       setWsState('error', '连接意外断开');
-      wsBtn.disabled = false;
-      runBtn.disabled = false;
+      document.getElementById('ws-btn').disabled = false;
+      document.getElementById('run-btn').disabled = false;
     }
   };
+}
+
+// ── History & Replay ──────────────────────────────────────────────────────────
+let _historyLoaded = false;
+
+async function loadHistory(force) {
+  if (_historyLoaded && !force) return;
+  _historyLoaded = true;
+
+  const listEl = document.getElementById('history-list');
+  listEl.innerHTML = '<div class="history-empty"><div class="big-icon">⏳</div><div>加载中…</div></div>';
+
+  try {
+    const resp = await fetch('/api/runs');
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const runs = await resp.json();
+
+    if (!runs.length) {
+      listEl.innerHTML = '<div class="history-empty"><div class="big-icon">📭</div><div>暂无历史记录</div><div style="font-size:12px;color:#9ca3af;margin-top:4px;">运行一次分析后将显示在此处</div></div>';
+      return;
+    }
+
+    listEl.innerHTML = '';
+    for (const r of runs) {
+      listEl.appendChild(buildRunCard(r));
+    }
+  } catch (e) {
+    listEl.innerHTML = `<div style="color:#dc2626;font-size:12px;padding:12px;">加载失败: ${escHtml(e.message)}</div>`;
+  }
+}
+
+function buildRunCard(r) {
+  const score = r.lead_score;
+  const intent = r.intent_level || 'low';
+  const intLabels = { high: '高意向', medium: '中意向', low: '低意向' };
+  const scoreClass = score == null ? 'none' : (score >= 70 ? 'high' : score >= 40 ? 'med' : 'low');
+  const scoreText  = score == null ? '?' : score;
+  const time = r.created_at ? new Date(r.created_at).toLocaleString() : '—';
+  const lead = (r.lead_text || '（无线索文本）').replace(/\s+/g, ' ').slice(0, 80);
+
+  const div = document.createElement('div');
+  div.className = 'run-card';
+  div.onclick = () => loadReplay(r.trace_id, div);
+  div.innerHTML = `
+    <div class="run-card-row">
+      <div class="score-mini ${scoreClass}">${escHtml(String(scoreText))}</div>
+      <div class="run-card-meta">
+        <div>
+          <span class="run-tid">${escHtml(r.trace_id.slice(0, 8))}…</span>
+          <span class="intent-pill ${intent}">${escHtml(intLabels[intent] || intent)}</span>
+        </div>
+        <div class="run-time">${escHtml(time)}</div>
+      </div>
+    </div>
+    <div class="run-lead-snippet">${escHtml(lead)}</div>`;
+  return div;
+}
+
+async function loadReplay(traceId, cardEl) {
+  document.querySelectorAll('.run-card').forEach(c => c.classList.remove('selected'));
+  if (cardEl) cardEl.classList.add('selected');
+
+  document.getElementById('replay-empty').style.display = 'none';
+  document.getElementById('replay-panel').style.display = 'none';
+
+  // Show loading placeholder in replay area
+  const tmpLoad = document.createElement('div');
+  tmpLoad.className = 'card replay-loading';
+  tmpLoad.id = 'replay-loading';
+  tmpLoad.textContent = '⏳ 加载回放数据…';
+  document.getElementById('replay-panel').insertAdjacentElement('afterend', tmpLoad);
+
+  try {
+    const resp = await fetch(`/api/runs/${encodeURIComponent(traceId)}`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    renderReplay(data);
+  } catch (e) {
+    document.getElementById('replay-empty').style.display = 'block';
+    document.getElementById('replay-empty').innerHTML = `
+      <div class="big-icon">❌</div>
+      <div style="color:#dc2626">加载失败: ${escHtml(e.message)}</div>`;
+  } finally {
+    const tmp = document.getElementById('replay-loading');
+    if (tmp) tmp.remove();
+  }
+}
+
+function renderReplay(data) {
+  const a = data.answer || {};
+
+  // Lead text
+  document.getElementById('rp-lead').textContent = data.lead_text || '（无线索文本）';
+  document.getElementById('rp-meta').textContent =
+    `trace_id: ${data.trace_id}  ·  ${data.created_at ? new Date(data.created_at).toLocaleString() : ''}`;
+
+  // Score + intent
+  const score  = a.lead_score ?? '—';
+  const intent = a.intent_level || 'low';
+  const badge  = document.getElementById('rp-score-badge');
+  badge.textContent = score;
+  badge.className = 'score-badge ' + (score >= 70 ? 'high' : score >= 40 ? 'med' : 'low');
+  document.getElementById('rp-score-num').textContent = `综合评分 ${score}`;
+
+  const pill = document.getElementById('rp-intent-pill');
+  pill.textContent = { high: '高意向', medium: '中意向', low: '低意向' }[intent] || intent;
+  pill.className = 'intent-pill ' + (intent === 'medium' ? 'medium' : intent);
+
+  const conf = a.confidence ?? 0;
+  document.getElementById('rp-conf-pct').textContent = `${Math.round(conf * 100)}%`;
+  document.getElementById('rp-conf-bar').style.width = `${Math.round(conf * 100)}%`;
+  document.getElementById('rp-conf-reason').textContent = a.confidence_reason || '';
+
+  const reviewBanner = document.getElementById('rp-review-banner');
+  if (a.need_human_review) {
+    reviewBanner.style.display = 'block';
+    document.getElementById('rp-review-text').textContent = a.review_reason || '';
+  } else {
+    reviewBanner.style.display = 'none';
+  }
+
+  // Timeline replay — reuses the same renderTimeline function
+  renderTimeline(data.events || [], document.getElementById('rp-timeline'));
+
+  // Pain points
+  renderTags('rp-pain-points', a.pain_points, '');
+
+  // Evidence
+  renderEvidenceList('rp-evidence', a.evidence);
+
+  // Follow-up script
+  const scriptEl = document.getElementById('rp-script');
+  scriptEl.textContent = a.follow_up_script || '未在知识库中找到匹配产品 — 需人工确认';
+  scriptEl.style.color = a.follow_up_script ? '' : '#6b7280';
+
+  // Outcome feedback
+  const outcomeEl = document.getElementById('rp-outcome-content');
+  const oc = data.outcome;
+  if (!oc) {
+    outcomeEl.innerHTML = '<div class="outcome-none">暂无人工反馈 — 可通过 POST /api/runs/{trace_id}/outcome 写入</div>';
+  } else {
+    const rdLabel = { agreed: '✅ 同意 AI 判断', disagreed: '❌ 推翻 AI 判断', escalated: '⬆️ 上报人工' };
+    const loLabel = { won: '🏆 赢单', lost: '❌ 丢单', pending: '⏳ 跟进中' };
+    const rd = oc.review_decision || '';
+    const lo = oc.lead_outcome || 'pending';
+    outcomeEl.innerHTML = `
+      <div class="outcome-row">
+        <span class="outcome-label">Human Review</span>
+        <span class="outcome-badge oc-${escHtml(rd)}">${escHtml(rdLabel[rd] || rd || '—')}</span>
+      </div>
+      <div class="outcome-row">
+        <span class="outcome-label">业务结果</span>
+        <span class="outcome-badge oc-${escHtml(lo)}">${escHtml(loLabel[lo] || lo)}</span>
+      </div>
+      ${oc.reviewer_note ? `<div style="font-size:12px;color:#374151;margin-top:6px;padding:6px 10px;background:var(--light);border-radius:4px;">${escHtml(oc.reviewer_note)}</div>` : ''}`;
+  }
+
+  document.getElementById('replay-panel').style.display = 'block';
+  document.getElementById('replay-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+// ── Metrics Dashboard ─────────────────────────────────────────────────────────
+let _metricsLoaded = false;
+
+async function loadMetrics(force) {
+  if (_metricsLoaded && !force) return;
+  _metricsLoaded = true;
+
+  try {
+    const resp = await fetch('/api/metrics');
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const m = await resp.json();
+    renderMetrics(m);
+  } catch (e) {
+    document.getElementById('metrics-stat-grid').innerHTML =
+      `<div style="color:#dc2626;font-size:12px;padding:8px;grid-column:span 4;">加载失败: ${escHtml(e.message)}</div>`;
+  }
+}
+
+function fmtRate(v) {
+  return v == null ? '—' : `${Math.round(v * 100)}%`;
+}
+
+function renderMetrics(m) {
+  // ── Stat cards ──
+  const c = m.counts || {};
+  document.getElementById('metrics-stat-grid').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">总运行次数</div>
+      <div class="stat-value">${m.total_runs ?? 0}</div>
+      <div class="stat-sub">已有人工反馈 ${c.reviewed ?? 0} 条</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">人工复核率</div>
+      <div class="${m.review_rate == null ? 'stat-na' : 'stat-value'}">${fmtRate(m.review_rate)}</div>
+      <div class="stat-sub">已复核 / 总运行</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">AI 判断采纳率</div>
+      <div class="${m.agreement_rate == null ? 'stat-na' : 'stat-value'}">${fmtRate(m.agreement_rate)}</div>
+      <div class="stat-sub">agreed / (agreed+disagreed)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">赢单率</div>
+      <div class="${m.win_rate == null ? 'stat-na' : 'stat-value'}">${fmtRate(m.win_rate)}</div>
+      <div class="stat-sub">won / (won+lost)，pending 不计</div>
+    </div>`;
+
+  // ── Agreement matrix ──
+  renderMatrix(
+    'metrics-agreement-wrap',
+    m.agreement_matrix || {},
+    ['qualified', 'needs_review', 'rejected'],
+    ['agreed', 'disagreed', 'escalated'],
+    'AI 决策 \\ 人工反馈',
+    { agreed: '✅ 同意', disagreed: '❌ 不同意', escalated: '⬆️ 上报' },
+    { qualified: '✅ qualified', needs_review: '⚠️ needs_review', rejected: '❌ rejected' }
+  );
+
+  // ── Outcome breakdown ──
+  renderMatrix(
+    'metrics-breakdown-wrap',
+    m.breakdown || {},
+    ['agreed', 'disagreed', 'escalated'],
+    ['won', 'lost', 'pending'],
+    '人工反馈 \\ 业务结果',
+    { won: '🏆 赢单', lost: '❌ 丢单', pending: '⏳ 跟进中' },
+    { agreed: '✅ 同意', disagreed: '❌ 不同意', escalated: '⬆️ 上报' }
+  );
+}
+
+// ── Shadow Evaluation ─────────────────────────────────────────────────────────
+let _shadowLoaded = false;
+let _shadowActive = false;
+
+async function loadShadow(force) {
+  if (_shadowLoaded && !force) return;
+  _shadowLoaded = true;
+  try {
+    const [statusResp, compareResp] = await Promise.all([
+      fetch('/api/shadow/status'),
+      fetch('/api/shadow/compare?limit=20'),
+    ]);
+    if (statusResp.ok) {
+      const s = await statusResp.json();
+      _shadowActive = s.shadow_active;
+      _updateShadowUI();
+    }
+    if (compareResp.ok) {
+      renderShadow(await compareResp.json());
+    }
+  } catch (e) {
+    document.getElementById('shadow-compare-wrap').innerHTML =
+      `<div style="color:#dc2626;font-size:12px;padding:8px;">加载失败: ${escHtml(e.message)}</div>`;
+  }
+}
+
+function _updateShadowUI() {
+  const pill = document.getElementById('shadow-pill');
+  const btn  = document.getElementById('shadow-toggle-btn');
+  if (_shadowActive) {
+    pill.textContent = 'Shadow: 开启';
+    pill.classList.add('on');
+    btn.textContent = '关闭';
+    btn.classList.add('on');
+  } else {
+    pill.textContent = 'Shadow: 关闭';
+    pill.classList.remove('on');
+    btn.textContent = '开启';
+    btn.classList.remove('on');
+  }
+}
+
+async function toggleShadow() {
+  try {
+    const resp = await fetch('/api/shadow/toggle', { method: 'POST' });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    _shadowActive = data.shadow_active;
+    _updateShadowUI();
+  } catch (e) {
+    alert('切换失败: ' + e.message);
+  }
+}
+
+function renderShadow(data) {
+  const total   = data.total_shadow_runs || 0;
+  const divRate = data.divergence_rate;
+  const runs    = data.runs || [];
+  const verLabel = runs.length > 0 ? `${runs[0].control_version} vs ${runs[0].shadow_version}` : '—';
+
+  document.getElementById('shadow-stat-grid').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Shadow 运行次数</div>
+      <div class="${total === 0 ? 'stat-na' : 'stat-value'}">${total || '—'}</div>
+      <div class="stat-sub">每次生产 WS 运行触发一次</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">分歧率</div>
+      <div class="${divRate == null ? 'stat-na' : 'stat-value'}">${divRate == null ? '—' : Math.round(divRate * 100) + '%'}</div>
+      <div class="stat-sub">V1/V2 判断不同的比例</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">版本对比</div>
+      <div class="stat-na" style="font-size:12px;color:#374151;">${escHtml(verLabel)}</div>
+      <div class="stat-sub">Control vs Shadow Prompt</div>
+    </div>`;
+
+  const wrap = document.getElementById('shadow-compare-wrap');
+  if (total === 0) {
+    wrap.innerHTML = '<div class="metrics-empty">开启 Shadow 模式并运行线索分析后显示</div>';
+    return;
+  }
+
+  const diverged = runs.filter(r => r.diverged);
+  if (diverged.length === 0) {
+    wrap.innerHTML = `<div style="text-align:center;padding:24px;color:#16a34a;font-size:13px;">
+      共 ${total} 次 Shadow 运行，V1/V2 判断完全一致 ✓</div>`;
+    return;
+  }
+
+  let html = `<table class="mtx-table diverge-table"><thead><tr>
+    <th>Trace</th><th>时间</th>
+    <th>V1 控制组</th><th>V2 实验组</th>
+    <th>分歧点</th></tr></thead><tbody>`;
+  for (const r of diverged.slice(0, 10)) {
+    const time = r.created_at ? new Date(r.created_at).toLocaleString() : '—';
+    const tid  = escHtml(r.source_trace_id.slice(0, 8) + '…');
+    const c    = r.control;
+    const s    = r.shadow;
+    const cStr = `${c.lead_score ?? '?'} · ${c.intent_level ?? '?'} · ${c.need_human_review ? '需复核' : '自动'}`;
+    const sStr = `${s.lead_score ?? '?'} · ${s.intent_level ?? '?'} · ${s.need_human_review ? '需复核' : '自动'}`;
+    html += `<tr>
+      <td style="font-family:monospace;color:#6b7280">${tid}</td>
+      <td style="color:#6b7280">${escHtml(time)}</td>
+      <td>${escHtml(cStr)}</td>
+      <td style="color:#dc2626;font-weight:600">${escHtml(sStr)}</td>
+      <td class="diverge-reason">${escHtml(r.diverge_reason)}</td>
+    </tr>`;
+  }
+  html += '</tbody></table>';
+  if (diverged.length > 10) {
+    html += `<div class="metrics-note" style="margin-top:6px;">显示前 10 条，共 ${diverged.length} 条分歧</div>`;
+  }
+  wrap.innerHTML = html;
+}
+
+// ── Error Analysis ────────────────────────────────────────────────────────────
+let _errorLoaded = false;
+
+async function loadErrorSummary(force) {
+  if (_errorLoaded && !force) return;
+  _errorLoaded = true;
+  try {
+    const resp = await fetch('/api/errors/summary');
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    renderErrorSummary(await resp.json());
+  } catch (e) {
+    document.getElementById('error-summary-wrap').innerHTML =
+      `<div style="color:#dc2626;font-size:12px;padding:8px;">加载失败: ${escHtml(e.message)}</div>`;
+  }
+}
+
+function renderErrorSummary(data) {
+  const wrap = document.getElementById('error-summary-wrap');
+  if (!data.categories || data.categories.length === 0) {
+    wrap.innerHTML = `<div class="metrics-empty">共 ${data.total_disagreed || 0} 条 disagreed，${data.analyzed || 0} 条已分析<br>运行 <code>py agent/error_analyzer.py</code> 生成分类</div>`;
+    return;
+  }
+  const maxCnt = Math.max(...data.categories.map(c => c.count), 1);
+  let html = `<div style="font-size:12px;color:#6b7280;margin-bottom:12px;">
+    disagreed 案例 ${data.total_disagreed} 条 · 已分析 ${data.analyzed} 条</div>
+    <div class="error-cat-bar">`;
+  for (const cat of data.categories) {
+    const pct = Math.round((cat.count / maxCnt) * 100);
+    html += `<div class="error-cat-row">
+      <div class="error-cat-label">${escHtml(cat.category)}</div>
+      <div class="error-cat-track"><div class="error-cat-fill" style="width:${pct}%"></div></div>
+      <div class="error-cat-count">${cat.count}</div>
+    </div>`;
+  }
+  html += '</div>';
+  wrap.innerHTML = html;
+}
+
+function renderMatrix(wrapperId, matrix, rowKeys, colKeys, cornerLabel, colLabels, rowLabels) {
+  const wrap = document.getElementById(wrapperId);
+
+  // Check if there's any data at all
+  const hasData = rowKeys.some(r => colKeys.some(c => (matrix[r] || {})[c]));
+  if (!hasData) {
+    wrap.innerHTML = '<div class="metrics-empty">暂无数据 — 通过 POST /api/runs/{id}/outcome 写入反馈后显示</div>';
+    return;
+  }
+
+  let html = `<table class="mtx-table"><thead><tr>
+    <th>${escHtml(cornerLabel)}</th>
+    ${colKeys.map(c => `<th>${escHtml(colLabels[c] || c)}</th>`).join('')}
+    <th>合计</th></tr></thead><tbody>`;
+
+  for (const r of rowKeys) {
+    const row = matrix[r] || {};
+    const rowTotal = colKeys.reduce((s, c) => s + (row[c] || 0), 0);
+    if (rowTotal === 0) continue;
+    html += `<tr><td style="font-weight:600">${escHtml(rowLabels[r] || r)}</td>`;
+    for (const c of colKeys) {
+      const v = row[c] || 0;
+      html += `<td class="${v ? 'mtx-cnt' : 'mtx-zero'}">${v || '·'}</td>`;
+    }
+    html += `<td style="color:#6b7280">${rowTotal}</td></tr>`;
+  }
+
+  // Column totals row
+  const colTotals = colKeys.map(c => rowKeys.reduce((s, r) => s + ((matrix[r] || {})[c] || 0), 0));
+  const grand = colTotals.reduce((a, b) => a + b, 0);
+  html += `<tr style="background:#f8fafc"><td style="font-weight:600;color:#6b7280">合计</td>
+    ${colTotals.map(v => `<td class="mtx-cnt">${v || '·'}</td>`).join('')}
+    <td style="font-weight:700">${grand}</td></tr>`;
+
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+// ── Prompt Registry ────────────────────────────────────────────────────────────
+async function loadPrompts() {
+  try {
+    const [listRes, activeRes] = await Promise.all([
+      fetch('/api/prompts'),
+      fetch('/api/prompts/active'),
+    ]);
+    const listData   = await listRes.json();
+    const activeData = await activeRes.json();
+    renderActivePrompts(activeData);
+    renderPromptsTable(listData.prompts || []);
+  } catch (e) {
+    document.getElementById('prompts-table-wrap').innerHTML =
+      `<div style="color:#dc2626;padding:20px;">加载失败: ${escHtml(String(e))}</div>`;
+  }
+}
+
+function renderActivePrompts(data) {
+  function renderSection(container, entries) {
+    if (!entries || Object.keys(entries).length === 0) {
+      container.innerHTML = '<div style="color:#6b7280;font-size:12px;">无数据</div>';
+      return;
+    }
+    let html = '';
+    for (const [key, val] of Object.entries(entries)) {
+      html += `<div class="active-prompt-row">
+        <span class="active-prompt-key">${escHtml(key)}</span>
+        <span>
+          <span class="active-prompt-val">${escHtml(val.tag)}</span>
+          <span class="prompt-hash" style="margin-left:8px;">#${escHtml((val.hash||'').slice(0,8))}</span>
+        </span>
+      </div>`;
+    }
+    container.innerHTML = html;
+  }
+  renderSection(document.getElementById('active-prod-content'),   data.production || {});
+  renderSection(document.getElementById('active-shadow-content'), data.shadow || {});
+}
+
+const _prodVersions   = {};
+const _shadowVersions = {};
+
+function renderPromptsTable(prompts) {
+  if (!prompts.length) {
+    document.getElementById('prompts-table-wrap').innerHTML =
+      '<div style="text-align:center;padding:40px;color:#6b7280;">prompt_registry/ 下无 .txt 文件</div>';
+    return;
+  }
+  let html = `<table class="prompt-table">
+    <thead><tr>
+      <th>版本</th><th>Hash</th><th>状态</th><th>导出时间</th><th></th>
+    </tr></thead><tbody>`;
+  for (const p of prompts) {
+    const roleMap = { production: `<span class="prompt-active-pill">生产</span>`,
+                      shadow:     `<span class="prompt-shadow-pill">Shadow</span>`,
+                      archived:   `<span class="prompt-archived-pill">归档</span>` };
+    const statusHtml = roleMap[p.role] || roleMap.archived;
+    html += `<tr>
+      <td><span class="prompt-version-badge">${escHtml(p.tag)}</span></td>
+      <td><span class="prompt-hash">${escHtml(p.hash)}</span></td>
+      <td>${statusHtml}</td>
+      <td style="font-size:12px;color:#6b7280;">${escHtml((p.exported_at||'').replace('T',' ').slice(0,19))}</td>
+      <td><button class="btn-view-prompt" onclick="viewPrompt('${escHtml(p.hash)}')">查看内容</button></td>
+    </tr>`;
+  }
+  html += '</tbody></table>';
+  document.getElementById('prompts-table-wrap').innerHTML = html;
+}
+
+async function viewPrompt(hash) {
+  const viewer = document.getElementById('prompt-viewer');
+  const meta   = document.getElementById('prompt-viewer-meta');
+  const content = document.getElementById('prompt-viewer-content');
+  viewer.style.display = 'block';
+  meta.textContent = '加载中…';
+  content.textContent = '';
+  viewer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  try {
+    const res  = await fetch(`/api/prompts/${encodeURIComponent(hash)}`);
+    const data = await res.json();
+    const laneLabel = { production: '生产版本', shadow: 'Shadow 版本' };
+    const desc = (data.descriptors || [])[0] || {};
+    meta.textContent = `tag: ${data.tag}  ·  hash: ${data.hash}  ·  导出时间: ${(data.exported_at||'').slice(0,19)}  ·  ${laneLabel[desc.execution_lane] || desc.execution_lane || ''}`;
+    content.textContent = data.content || '（无内容）';
+  } catch (e) {
+    meta.textContent = '加载失败';
+    content.textContent = String(e);
+  }
 }
 </script>
 </body>

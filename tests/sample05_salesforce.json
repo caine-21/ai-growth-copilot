@@ -1,0 +1,8 @@
+{
+  "lead_text": "我们是一个 120 人的 B2B 企业，用 Salesforce 做 CRM，目前线索打分完全靠销售经验拍脑袋，漏单率高。想引入 AI 做 BANT 评分，并自动把评分结果写回 Salesforce。你们 AI 销售助手支持 Salesforce API 对接吗？有没有同类客户案例？预算弹性，年度采购计划里有空间。",
+  "expected": {
+    "intent_level": "high",
+    "need_human_review": true,
+    "note": "ai_sales 产品信号（BANT/线索打分/Salesforce）；缺少明确时间表 → 可能 need_human_review；'预算弹性'非具体数字"
+  }
+}

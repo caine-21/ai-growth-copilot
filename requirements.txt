@@ -13,3 +13,11 @@ websockets>=12.0
 
 # Layer 3: PostgreSQL persistence (raw asyncpg — no ORM)
 asyncpg>=0.29
+
+# openai==1.54.4 uses httpx.AsyncClient(proxies=...) which was removed in httpx 0.28.
+# Pin below 0.28 until openai is upgraded.
+httpx>=0.25.0,<0.28.0
+
+# Layer 10: MCP Tool Layer — stdio server entry point is mcp_server.py
+# Tool bodies in app/mcp_tools.py have zero mcp dependency (testable without it).
+mcp>=1.0

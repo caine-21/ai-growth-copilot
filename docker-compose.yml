@@ -24,16 +24,19 @@ services:
   #   volumes:
   #     - redis_data:/data
 
-  # api:                              # Layer 5 — containerised FastAPI
-  #   build: .
-  #   ports:
-  #     - "8765:8765"
-  #   env_file: .env
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #     # redis:
-  #     #   condition: service_started
+  api:                                # Layer 5 — containerised FastAPI
+    build: .
+    ports:
+      - "8765:8765"
+    env_file: .env
+    environment:
+      # Override localhost URL from .env — inside Docker, reach postgres by service name.
+      DATABASE_URL: postgresql://copilot:dev@postgres:5432/copilot
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # redis:
+    #   condition: service_started
 
 volumes:
   pg_data:

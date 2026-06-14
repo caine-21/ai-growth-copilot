@@ -23,11 +23,11 @@ def index():
 
 
 @app.post("/api/run")
-def run_analysis(req: RunRequest):
+async def run_analysis(req: RunRequest):
     if not req.lead_text.strip():
         raise HTTPException(status_code=400, detail="lead_text cannot be empty")
     try:
-        result = run(req.lead_text.strip())
+        result = await run(req.lead_text.strip())
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
     return JSONResponse(content=result)

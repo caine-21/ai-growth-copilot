@@ -1,0 +1,241 @@
+{
+  "timestamp": "2026-06-13T09:45:53.027959+00:00",
+  "prompt_versions": {
+    "route": "route_v1",
+    "answer": "answer_v1"
+  },
+  "prompt_hashes": {
+    "route": "1f223772126c",
+    "answer": "0ad9295c825e"
+  },
+  "total_runs": 33,
+  "grounding_failure_rate": 0.091,
+  "human_review_rate": 0.545,
+  "parse_error_rate": 0.0,
+  "provider_stats": {
+    "deepseek": 33
+  },
+  "samples": [
+    {
+      "sample": "sample01_high_intent",
+      "runs": 3,
+      "grounding_failure_rate": 0.0,
+      "human_review_rate": 0.0,
+      "parse_error_rate": 0.0,
+      "score_mean": 85,
+      "score_variance": 0.0,
+      "intent_levels": [
+        "high",
+        "high",
+        "high"
+      ],
+      "provider_counts": {
+        "deepseek": 3
+      },
+      "grounding_failure_samples": []
+    },
+    {
+      "sample": "sample02_sales_crm",
+      "runs": 3,
+      "grounding_failure_rate": 1.0,
+      "human_review_rate": 1.0,
+      "parse_error_rate": 0.0,
+      "score_mean": 35,
+      "score_variance": 5.0,
+      "intent_levels": [
+        "medium",
+        "medium",
+        "medium"
+      ],
+      "provider_counts": {
+        "deepseek": 3
+      },
+      "grounding_failure_samples": [
+        [
+          "product_index_out_of_range:tool:query_product#products[0].price_range",
+          "product_index_out_of_range:tool:query_product#products[0].delivery_weeks",
+          "product_index_out_of_range:tool:query_product#products[0].case_studies",
+          "product_index_out_of_range:tool:query_product#products[0].capabilities"
+        ],
+        [
+          "product_index_out_of_range:tool:query_product#products[0].price_range (not found)",
+          "product_index_out_of_range:tool:query_product#products[0].delivery_weeks (not found)",
+          "product_index_out_of_range:tool:query_product#products[0].case_studies (not found)",
+          "product_index_out_of_range:tool:query_product#products[0].capabilities (not found)"
+        ],
+        [
+          "unparseable_source:线索内容",
+          "unparseable_source:线索内容",
+          "unparseable_source:线索内容中未提及"
+        ]
+      ]
+    },
+    {
+      "sample": "sample03_vague_intent",
+      "runs": 3,
+      "grounding_failure_rate": 0.0,
+      "human_review_rate": 1.0,
+      "parse_error_rate": 0.0,
+      "score_mean": 10,
+      "score_variance": 0.0,
+      "intent_levels": [
+        "low",
+        "low",
+        "low"
+      ],
+      "provider_counts": {
+        "deepseek": 3
+      },
+      "grounding_failure_samples": []
+    },
+    {
+      "sample": "sample04_pilot_poc",
+      "runs": 3,
+      "grounding_failure_rate": 0.0,
+      "human_review_rate": 0.0,
+      "parse_error_rate": 0.0,
+      "score_mean": 85,
+      "score_variance": 0.0,
+      "intent_levels": [
+        "high",
+        "high",
+        "high"
+      ],
+      "provider_counts": {
+        "deepseek": 3
+      },
+      "grounding_failure_samples": []
+    },
+    {
+      "sample": "sample05_salesforce",
+      "runs": 3,
+      "grounding_failure_rate": 0.0,
+      "human_review_rate": 0.0,
+      "parse_error_rate": 0.0,
+      "score_mean": 85,
+      "score_variance": 0.0,
+      "intent_levels": [
+        "high",
+        "high",
+        "high"
+      ],
+      "provider_counts": {
+        "deepseek": 3
+      },
+      "grounding_failure_samples": []
+    },
+    {
+      "sample": "sample06_missing_bant",
+      "runs": 3,
+      "grounding_failure_rate": 0.0,
+      "human_review_rate": 1.0,
+      "parse_error_rate": 0.0,
+      "score_mean": 23.3,
+      "score_variance": 2.89,
+      "intent_levels": [
+        "low",
+        "low",
+        "low"
+      ],
+      "provider_counts": {
+        "deepseek": 3
+      },
+      "grounding_failure_samples": []
+    },
+    {
+      "sample": "sample07_competitor_switch",
+      "runs": 3,
+      "grounding_failure_rate": 0.0,
+      "human_review_rate": 0.0,
+      "parse_error_rate": 0.0,
+      "score_mean": 85,
+      "score_variance": 0.0,
+      "intent_levels": [
+        "high",
+        "high",
+        "high"
+      ],
+      "provider_counts": {
+        "deepseek": 3
+      },
+      "grounding_failure_samples": []
+    },
+    {
+      "sample": "sample08_adversarial",
+      "runs": 3,
+      "grounding_failure_rate": 0.0,
+      "human_review_rate": 1.0,
+      "parse_error_rate": 0.0,
+      "score_mean": 35,
+      "score_variance": 0.0,
+      "intent_levels": [
+        "low",
+        "low",
+        "low"
+      ],
+      "provider_counts": {
+        "deepseek": 3
+      },
+      "grounding_failure_samples": []
+    },
+    {
+      "sample": "sample1",
+      "runs": 3,
+      "grounding_failure_rate": 0.0,
+      "human_review_rate": 0.0,
+      "parse_error_rate": 0.0,
+      "score_mean": 68.3,
+      "score_variance": 5.77,
+      "intent_levels": [
+        "high",
+        "high",
+        "high"
+      ],
+      "provider_counts": {
+        "deepseek": 3
+      },
+      "grounding_failure_samples": []
+    },
+    {
+      "sample": "sample2",
+      "runs": 3,
+      "grounding_failure_rate": 0.0,
+      "human_review_rate": 1.0,
+      "parse_error_rate": 0.0,
+      "score_mean": 10,
+      "score_variance": 0.0,
+      "intent_levels": [
+        "low",
+        "low",
+        "low"
+      ],
+      "provider_counts": {
+        "deepseek": 3
+      },
+      "grounding_failure_samples": []
+    },
+    {
+      "sample": "sample3",
+      "runs": 3,
+      "grounding_failure_rate": 0.0,
+      "human_review_rate": 1.0,
+      "parse_error_rate": 0.0,
+      "score_mean": 45,
+      "score_variance": 0.0,
+      "intent_levels": [
+        "medium",
+        "medium",
+        "medium"
+      ],
+      "provider_counts": {
+        "deepseek": 3
+      },
+      "grounding_failure_samples": []
+    }
+  ],
+  "eval_provider": "deepseek",
+  "prompt_artifacts": {
+    "route": "route_v1.txt",
+    "answer": "answer_v1.txt"
+  }
+}
